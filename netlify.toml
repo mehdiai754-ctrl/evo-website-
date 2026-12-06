@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Security headers / CSP and Supabase remote_images are added in Phase 2 (B8, B3).

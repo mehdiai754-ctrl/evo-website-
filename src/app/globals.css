@@ -1,26 +1,112 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* EVO design tokens — PLAN.md "Design system". Monochrome; the grunge logo and photography carry the energy. */
+@theme {
+  --color-ink: #0a0a0a;
+  --color-paper: #ffffff;
+  --color-stone: #f2f2f0;
+  --color-muted: #6b6b6b; /* 5.3:1 on paper, 4.8:1 on stone (WCAG AA) */
+  --color-line: #e4e4e1;
+  --color-accent: #d4241c; /* functional only: sale + error */
+
+  --font-sans: var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --spacing-gutter: 1rem; /* 16px mobile gutter */
+  --spacing-section: 3.5rem; /* 56px mobile rhythm */
+  --spacing-section-lg: 8rem; /* 128px desktop rhythm */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Condensed, heavy, uppercase display face (Archivo width axis). */
+@utility display {
+  font-family: var(--font-sans);
+  font-stretch: 62%;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  word-spacing: 0.1em; /* condensed face sets word spaces too tight */
+  line-height: 0.88;
+}
+
+/* Small tracked labels: nav, buttons, badges. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* 4-col mobile / 12-col desktop grid with the house gutter. */
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--spacing-gutter);
+  padding-inline: var(--spacing-gutter);
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Film grain for ink surfaces. */
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+}
+
+/* Native <dialog> sheets: slide in/out, backdrop fade (see components/ui/sheet.tsx). */
+.sheet {
+  transition:
+    translate 450ms var(--ease-out),
+    opacity 300ms var(--ease-out),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
+}
+.sheet::backdrop {
+  background: rgb(10 10 10 / 0);
+  transition:
+    background 300ms var(--ease-out),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: rgb(10 10 10 / 0.45);
+}
+.sheet[data-side="right"]:not([open]) { translate: 100% 0; }
+.sheet[data-side="left"]:not([open]) { translate: -100% 0; }
+.sheet[data-side="center"]:not([open]) { opacity: 0; translate: 0 1rem; }
+@starting-style {
+  .sheet[open][data-side="right"] { translate: 100% 0; }
+  .sheet[open][data-side="left"] { translate: -100% 0; }
+  .sheet[open][data-side="center"] { opacity: 0; translate: 0 1rem; }
+  .sheet[open]::backdrop { background: rgb(10 10 10 / 0); }
+}
+
+details > summary::-webkit-details-marker { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,0 +1,42 @@
+import { z } from "zod";
+import { normalizeTnPhone } from "@/lib/phone";
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    const n = normalizeTnPhone(v);
+    if (!n) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid Tunisian phone number (8 digits)." });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+export const cartLineSchema = z.object({
+  variantId: z.string().min(1),
+  quantity: z.number().int().min(1).max(99), // stock is the real cap (checked server-side)
+});
+
+export const checkoutSchema = z.object({
+  checkoutToken: z.uuid(),
+  customerName: z.string().trim().min(2, "Enter your full name.").max(120),
+  phone: phoneSchema,
+  email: z.union([z.email("Enter a valid email."), z.literal("")]).optional(),
+  governorateId: z.string().min(1, "Choose a governorate."),
+  city: z.string().trim().min(2, "Enter your city.").max(80),
+  addressLine: z.string().trim().min(5, "Enter your street address.").max(200),
+  deliveryNotes: z.string().trim().max(500).optional(),
+  paymentMethod: z.enum(["cod", "konnect"]),
+  promoCode: z.string().trim().toUpperCase().max(32).optional(),
+  termsAccepted: z.literal(true, { error: "You must accept the terms." }),
+  lines: z.array(cartLineSchema).min(1, "Your bag is empty.").max(50),
+});
+export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+export const trackOrderSchema = z.object({
+  reference: z.string().trim().toUpperCase().regex(/^EVO-[A-Z0-9]{8}$/, "Check your order reference."),
+  phone: phoneSchema,
+});
+
+export const promoCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/, "Invalid code.");
