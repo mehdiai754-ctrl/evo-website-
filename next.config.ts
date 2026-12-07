@@ -39,13 +39,15 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
-  images: supabase
-    ? {
-        remotePatterns: [new URL(`${supabase.replace(/\/$/, "")}/storage/v1/object/public/**`)],
-        // The local Supabase stack serves images from 127.0.0.1, which next/image blocks unless allowed.
-        dangerouslyAllowLocalIP: /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(supabase),
-      }
-    : undefined,
+  images: {
+    // AVIF first (smaller than WebP at the same quality); browsers without it get WebP.
+    formats: ["image/avif", "image/webp"],
+    ...(supabase && {
+      remotePatterns: [new URL(`${supabase.replace(/\/$/, "")}/storage/v1/object/public/**`)],
+      // The local Supabase stack serves images from 127.0.0.1, which next/image blocks unless allowed.
+      dangerouslyAllowLocalIP: /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(supabase),
+    }),
+  },
   experimental: {
     // Media uploads send one image (max 10 MB) per Server Action; the action re-checks size and type. Global limit (B8 review): public actions are zod-capped and rate-limited, so an 11 MB body costs only parsing.
     serverActions: { bodySizeLimit: "11mb" },

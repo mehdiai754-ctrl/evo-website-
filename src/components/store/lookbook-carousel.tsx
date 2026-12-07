@@ -3,7 +3,7 @@
 // All per-frame work writes transforms to refs: no React re-render while animating.
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ease, offsetOf, SLOTS, slotAt } from "@/lib/carousel";
 
 const STEP_MS = 500;
@@ -17,6 +17,15 @@ export function LookbookCarousel({
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   // Duplicate whole sets so a wrapping card is never on screen while it jumps.
   const count = images.length && Math.max(1, Math.ceil(MIN_CARDS / images.length)) * images.length;
+  // Images are rendered only once the carousel nears the viewport, so they never compete with the hero on load
+  // (native lazy loading starts them up to 2500 px early).
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "300px 0px" });
+    io.observe(rootRef.current!);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -160,7 +169,7 @@ export function LookbookCarousel({
         const k = i % images.length;
         const link = links?.[k];
         const dup = i >= images.length;
-        const img = (
+        const img = near && (
           <Image src={images[k]} alt="" fill draggable={false} sizes="(min-width: 768px) 34vw, 68vw" className="object-cover" />
         );
         return (
