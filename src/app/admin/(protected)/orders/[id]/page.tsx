@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { formatTND } from "@/lib/money";
 import { formatTnPhone } from "@/lib/phone";
+import { requireAdmin } from "@/server/auth/require-admin";
 import { getOrderById, listGovernorates, listOrderEvents, listPayments } from "@/server/data";
 import { canCollect, refundableMillimes, STATUS_LABEL, TRANSITIONS } from "@/server/services/orders";
 import { orderAction } from "../actions";
@@ -32,7 +33,7 @@ async function OrderDetail({ params, searchParams }: PageProps<"/admin/orders/[i
   const { error, done } = await searchParams;
   const order = await getOrderById(id);
   if (!order) notFound();
-  const [events, payments, governorates] = await Promise.all([listOrderEvents(order), listPayments(order.id), listGovernorates()]);
+  const [events, payments, governorates, admin] = await Promise.all([listOrderEvents(order), listPayments(order.id), listGovernorates(), requireAdmin()]);
   const refundable = refundableMillimes(payments);
   const next = TRANSITIONS[order.fulfilmentStatus];
   const box = "flex flex-col gap-4 border border-line p-5";
@@ -105,7 +106,7 @@ async function OrderDetail({ params, searchParams }: PageProps<"/admin/orders/[i
           <section aria-labelledby="payment" className={box}>
             <h2 id="payment" className="eyebrow">Payment</h2>
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
-              <dt className="text-muted">Method</dt><dd>{order.paymentMethod === "cod" ? "Cash on delivery" : "Konnect"}</dd>
+              <dt className="text-muted">Method</dt><dd>Cash on delivery</dd>
               <dt className="text-muted">Subtotal</dt><dd className="tabular-nums">{formatTND(order.subtotalMillimes)}</dd>
               <dt className="text-muted">Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt><dd className="tabular-nums">−{formatTND(order.discountMillimes)}</dd>
               <dt className="text-muted">Shipping</dt><dd className="tabular-nums">{formatTND(order.shippingMillimes)}</dd>
@@ -121,7 +122,7 @@ async function OrderDetail({ params, searchParams }: PageProps<"/admin/orders/[i
                 ))}
               </ul>
             )}
-            {refundable > 0 && (
+            {refundable > 0 && admin.role === "owner" && (
               <form action={orderAction} className="flex flex-col gap-3 border-t border-line pt-4">
                 {hidden}
                 <input type="hidden" name="type" value="refund" />

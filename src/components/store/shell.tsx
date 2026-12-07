@@ -5,6 +5,7 @@ import { listCollections } from "@/server/data";
 import cropped from "../../../public/brand/evo-logo-cropped.jpeg";
 import { Sheet } from "@/components/ui/sheet";
 import { CartDrawer } from "./cart-view";
+import { CookieSettingsButton } from "./consent-banner";
 
 export function Logo({ className = "" }: { className?: string }) {
   // JPEG on white: only ever place on paper backgrounds until an SVG/transparent PNG is supplied.
@@ -100,7 +101,7 @@ export function Footer() {
       <div className="page-grid mx-auto max-w-[90rem] gap-y-12 py-section lg:py-24">
         <div className="col-span-4 lg:col-span-5">
           <p className="font-serif text-4xl leading-tight italic lg:text-5xl">Built in Tunis. Worn everywhere.</p>
-          <p className="mt-6 max-w-sm text-sm text-paper/60">Streetwear in small runs. Delivery to all 24 governorates, cash on delivery or card.</p>
+          <p className="mt-6 max-w-sm text-sm text-paper/60">Streetwear in small runs. Delivery to all 24 governorates, cash on delivery.</p>
         </div>
         {footerCols.map((col) => (
           <nav key={col.title} aria-label={col.title} className="col-span-2 lg:col-span-2">
@@ -124,16 +125,8 @@ export function Footer() {
       </div>
       <div className="flex flex-col gap-2 border-t border-paper/15 px-gutter py-5 text-xs text-paper/50 sm:flex-row sm:justify-between lg:px-10">
         <p>© EVO. Prices in TND, VAT included.</p>
-        <p>Instagram · TikTok</p>
+        <p>Instagram · TikTok · <CookieSettingsButton /></p>
       </div>
     </footer>
-  );
-}
-
-export function DemoLabel() {
-  return (
-    <p className="eyebrow fixed bottom-3 left-3 z-30 bg-paper px-2 py-1 text-[0.5625rem] text-ink shadow-[0_0_0_1px_var(--color-ink)]">
-      Demo — sample data
-    </p>
   );
 }

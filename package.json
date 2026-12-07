@@ -10,11 +10,21 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "e2e": "playwright test",
-    "smoke": "playwright test smoke.spec checkout.spec admin.spec"
+    "smoke": "playwright test smoke.spec checkout.spec admin.spec",
+    "db:seed:gen": "tsx scripts/gen-seed.mts",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:pull": "drizzle-kit pull && node scripts/fix-drizzle-pull.mjs",
+    "admin:create": "tsx scripts/create-admin.mts",
+    "test:integration": "vitest run tests/integration --no-file-parallelism"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "drizzle-orm": "0.45.4",
     "motion": "^15.0.1",
     "next": "16.5.0",
+    "postgres": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
@@ -26,9 +36,11 @@
     "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

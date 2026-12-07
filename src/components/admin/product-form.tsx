@@ -1,13 +1,14 @@
 "use client";
 import { useActionState, useState, type DragEvent } from "react";
 import { saveProductAction } from "@/app/admin/(protected)/products/actions";
+import { uploadMediaAction } from "@/app/admin/(protected)/media/actions";
 import type { FormState } from "@/app/admin/(protected)/_lib/form";
 import { Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import type { Product, Variant } from "@/server/data/types";
 
-type Img = { src: string; alt: string; colorName: string | null; local?: boolean };
+type Img = { src: string; alt: string; colorName: string | null };
 type Row = Omit<Variant, "id"> & { id: string };
 const blank: Row = { id: "", sku: "", colorName: "", colorHex: "#0A0A0A", size: "", stockOnHand: 0, lowStockThreshold: 3, active: true };
 
@@ -19,6 +20,8 @@ export function ProductForm({ product, categories, collections, collectionIds = 
   const [variants, setVariants] = useState<Row[]>(product?.variants ?? [{ ...blank }]);
   const [images, setImages] = useState<Img[]>(product?.images.map(({ src, alt, colorName }) => ({ src, alt, colorName })) ?? []);
   const [dragged, setDragged] = useState<number | null>(null);
+  const [uploading, setUploading] = useState(0);
+  const [uploadError, setUploadError] = useState("");
   const e = state?.fieldErrors ?? {};
   const sent = state?.values;
   const v = (name: string, fallback: string | number | null | undefined) => sent?.[name]?.[0] ?? String(fallback ?? "");
@@ -33,14 +36,26 @@ export function ProductForm({ product, categories, collections, collectionIds = 
     return next;
   });
   const onDrop = (to: number) => (ev: DragEvent) => { ev.preventDefault(); if (dragged !== null) move(dragged, to); setDragged(null); };
-  // shortcut: uploads are browser previews only (object URLs, never sent); B3 uploads to Supabase Storage.
-  const addFiles = (files: FileList | null) => setImages((xs) => [...xs, ...[...(files ?? [])].map((f) => ({ src: URL.createObjectURL(f), alt: f.name.replace(/\.[^.]+$/, ""), colorName: null, local: true }))]);
+  // Each file goes to Storage at once (one action per file); the product links it on Save.
+  const addFiles = async (files: File[]) => {
+    setUploadError("");
+    setUploading((n) => n + files.length);
+    for (const f of files) {
+      const fd = new FormData();
+      fd.set("file", f);
+      fd.set("bucket", "product-images");
+      const r = await uploadMediaAction(fd).catch(() => ({ ok: false as const, error: `${f.name}: upload failed.` }));
+      if (r.ok) setImages((xs) => [...xs, { src: r.src, alt: f.name.replace(/\.[^.]+$/, ""), colorName: null }]);
+      else setUploadError(r.error);
+      setUploading((n) => n - 1);
+    }
+  };
 
   return (
     <form action={action} noValidate className="flex max-w-5xl flex-col gap-10">
       {product && <input type="hidden" name="id" value={product.id} />}
       <input type="hidden" name="variants" value={JSON.stringify(variants)} />
-      <input type="hidden" name="images" value={JSON.stringify(images.filter((i) => !i.local).map(({ src, alt, colorName }) => ({ src, alt, colorName })))} />
+      <input type="hidden" name="images" value={JSON.stringify(images)} />
       {state?.error && <Notice tone="error">{state.error}</Notice>}
 
       <section aria-labelledby="pf-details" className="grid gap-5 sm:grid-cols-2">
@@ -100,17 +115,17 @@ export function ProductForm({ product, categories, collections, collectionIds = 
 
       <section aria-labelledby="pf-images" className="flex flex-col gap-4">
         <h2 id="pf-images" className="eyebrow">Images</h2>
-        <p className="text-sm text-muted">Drag to reorder (or use the arrows). The first image is the main one. Demo mode: new uploads are a local preview only and are not saved.</p>
+        <p className="text-sm text-muted">Drag to reorder (or use the arrows). The first image is the main one. New images are uploaded straight away and show on the product after Save.</p>
         <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {images.map((img, i) => (
             <li key={`${img.src}-${i}`} draggable onDragStart={() => setDragged(i)} onDragOver={(ev) => ev.preventDefault()} onDrop={onDrop(i)}
               className={`flex cursor-grab flex-col gap-2 border p-2 ${dragged === i ? "border-ink opacity-50" : "border-line"}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- object URLs and placeholders, previews only */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnails, no optimisation needed */}
               <img src={img.src} alt={img.alt} className="aspect-[4/5] w-full bg-stone object-cover" />
               <input aria-label={`Alt text, image ${i + 1}`} className="min-h-9 border border-line px-2 text-xs" value={img.alt}
                 onChange={(ev) => setImages((xs) => xs.map((x, k) => (k === i ? { ...x, alt: ev.target.value } : x)))} />
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted">{i === 0 ? "Main" : `#${i + 1}`}{img.local ? " · preview" : ""}</span>
+                <span className="text-muted">{i === 0 ? "Main" : `#${i + 1}`}</span>
                 <span className="flex gap-2">
                   <button type="button" aria-label={`Move image ${i + 1} earlier`} disabled={i === 0} onClick={() => move(i, i - 1)} className="px-1 disabled:opacity-30">←</button>
                   <button type="button" aria-label={`Move image ${i + 1} later`} disabled={i === images.length - 1} onClick={() => move(i, i + 1)} className="px-1 disabled:opacity-30">→</button>
@@ -121,9 +136,12 @@ export function ProductForm({ product, categories, collections, collectionIds = 
           ))}
         </ol>
         <label className="eyebrow self-start border border-ink px-4 py-3 hover:bg-ink hover:text-paper">
-          Add images (preview)
-          <input type="file" accept="image/*" multiple className="sr-only" onChange={(ev) => addFiles(ev.target.files)} />
+          Add images
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="sr-only" disabled={uploading > 0}
+            onChange={(ev) => { void addFiles([...(ev.target.files ?? [])]); ev.target.value = ""; }} />
         </label>
+        <p role="status" className="text-sm text-muted">{uploading > 0 ? `Uploading ${uploading}…` : ""}</p>
+        {uploadError && <Notice tone="error">{uploadError}</Notice>}
       </section>
 
       <section aria-labelledby="pf-collections" className="flex flex-col gap-3">
@@ -144,7 +162,7 @@ export function ProductForm({ product, categories, collections, collectionIds = 
         <Input label="Meta description (optional)" name="seoDescription" defaultValue={v("seoDescription", product?.seoDescription)} maxLength={160} error={e.seoDescription} hint="Up to 160 characters. Empty = description." />
       </section>
 
-      <Button type="submit" disabled={pending} className="self-start">{pending ? "Saving…" : product ? "Save product" : "Create product"}</Button>
+      <Button type="submit" disabled={pending || uploading > 0} className="self-start">{pending ? "Saving…" : product ? "Save product" : "Create product"}</Button>
     </form>
   );
 }

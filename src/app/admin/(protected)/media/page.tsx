@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { MediaUpload } from "@/components/admin/media-upload";
+import { MediaAssetActions, MediaUpload } from "@/components/admin/media-upload";
 import { AdminHeader } from "@/components/admin/ui";
 import { listMedia } from "@/server/data";
 
@@ -30,12 +30,18 @@ async function Library() {
         {media.map((m) => (
           <li key={m.src} className="flex flex-col gap-2 border border-line p-3 text-sm">
             <Image src={m.src} alt="" width={400} height={400} className="aspect-square w-full bg-stone object-contain" />
-            <p className="truncate font-mono text-xs" title={m.src}>{m.src}</p>
-            <p className="text-muted">Used {m.uses}×</p>
-            <details className="text-xs">
-              <summary className="cursor-pointer">Where</summary>
-              <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-muted">{m.where.map((w) => <li key={w}>{w}</li>)}</ul>
-            </details>
+            <p className="truncate font-mono text-xs" title={m.src}>{m.asset ? m.src.split("/").slice(-3).join("/") : m.src}</p>
+            <p className="text-muted">
+              {m.uses ? `Used ${m.uses}×` : "Not used"}
+              {m.asset ? ` · ${(m.asset.sizeBytes / 1024 / 1024).toFixed(1)} MB` : " · built-in"}
+            </p>
+            {m.uses > 0 && (
+              <details className="text-xs">
+                <summary className="cursor-pointer">Where</summary>
+                <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-muted">{m.where.map((w) => <li key={w}>{w}</li>)}</ul>
+              </details>
+            )}
+            {m.asset && <MediaAssetActions id={m.asset.id} inUse={m.uses > 0} />}
           </li>
         ))}
       </ul>

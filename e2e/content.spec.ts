@@ -16,7 +16,7 @@ test("unknown lookbook and policy slugs show the 404 page, noindex", async ({ pa
   for (const path of [`/lookbook/nope-${Date.now()}`, "/policies/constructor"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   }
 });
 

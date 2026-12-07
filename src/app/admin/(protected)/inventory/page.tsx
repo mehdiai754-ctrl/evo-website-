@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/admin/action-form";
-import { AdminHeader, DataTable, dateTime } from "@/components/admin/ui";
+import { AdminHeader, DataTable, dateTime, Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Badge } from "@/components/ui/misc";
@@ -40,6 +40,7 @@ async function Inventory({ searchParams }: PageProps<"/admin/inventory">) {
       <section aria-labelledby="adjust" className="flex flex-col gap-4 border border-line p-5">
         <h2 id="adjust" className="eyebrow">Adjust stock</h2>
         <p className="text-sm text-muted">Positive to add, negative to remove. Every change is recorded in the movement ledger below.</p>
+        {one(sp.done) && <Notice>{one(sp.done)}</Notice>}
         <ActionForm
           key={selected}
           action={adjustStockAction}

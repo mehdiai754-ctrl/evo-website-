@@ -44,3 +44,4 @@ next-env.d.ts
 /playwright-report/
 
 .vercel
+/e2e/.auth/

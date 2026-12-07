@@ -83,7 +83,6 @@ export function storeAnalytics(orders: Order[], products: Product[], governorate
     units: kept.reduce((n, o) => n + o.items.reduce((k, it) => k + it.quantity, 0), 0),
     byCategory: tally(kept.flatMap((o) => o.items.map((it) => [categoryOf.get(it.productId) ?? "Other", it.lineTotalMillimes, it.quantity] as [string, Millimes, number]))),
     byGovernorate: tally(kept.map((o) => [governorateName(o.governorateId), o.totalMillimes, 1] as [string, Millimes, number])),
-    byPaymentMethod: tally(kept.map((o) => [o.paymentMethod === "cod" ? "Cash on delivery" : "Konnect (card)", o.totalMillimes, 1] as [string, Millimes, number])),
     couponOrderShare: kept.length ? kept.filter((o) => o.couponCode).length / kept.length : 0,
   };
 }

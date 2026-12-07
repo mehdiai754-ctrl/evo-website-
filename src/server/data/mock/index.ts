@@ -6,34 +6,13 @@ import { sum } from "@/lib/money";
 import type { CheckoutInput } from "@/lib/validation/checkout";
 import { evaluateCoupon, shippingFor } from "@/server/services/promo";
 import { moveStock } from "./inventory";
+import { effectivePrice, filterProducts } from "../filter";
 
 const published = <T extends { status: string }>(xs: T[]) => xs.filter((x) => x.status === "published");
-export const effectivePrice = (p: Product) => p.salePriceMillimes ?? p.priceMillimes;
+export { effectivePrice };
 
 export async function listProducts(f: ProductFilter = {}): Promise<Product[]> {
-  let xs = published(db.products);
-  if (f.collection) {
-    const ids = new Set(db.collections.find((c) => c.slug === f.collection)?.productIds ?? []);
-    xs = xs.filter((p) => ids.has(p.id));
-  }
-  if (f.category) xs = xs.filter((p) => p.category.toLowerCase() === f.category!.toLowerCase());
-  if (f.q) {
-    const q = f.q.toLowerCase();
-    xs = xs.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
-  }
-  // Size, colour and stock must all hold on the SAME variant ("Black in M, in stock").
-  const color = f.color?.toLowerCase();
-  if (f.size || color || f.inStock) {
-    xs = xs.filter((p) => p.variants.some((v) =>
-      v.active && (!f.size || v.size === f.size) && (!color || v.colorName.toLowerCase() === color) && (!f.inStock || v.stockOnHand > 0)));
-  }
-  if (f.minMillimes !== undefined) xs = xs.filter((p) => effectivePrice(p) >= f.minMillimes!);
-  if (f.maxMillimes !== undefined) xs = xs.filter((p) => effectivePrice(p) <= f.maxMillimes!);
-  const sorted = [...xs];
-  if (f.sort === "price_asc") sorted.sort((a, b) => effectivePrice(a) - effectivePrice(b));
-  else if (f.sort === "price_desc") sorted.sort((a, b) => effectivePrice(b) - effectivePrice(a));
-  else if (f.sort === "new") sorted.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  return sorted;
+  return filterProducts(published(db.products), f, db.collections.find((c) => c.slug === f.collection)?.productIds);
 }
 
 export async function getProductBySlug(slug: string) {
@@ -72,7 +51,6 @@ export const getPromoCodeByCode = async (code: string) => db.promoCodes.find((p)
 export async function listOrders(f: OrderFilter = {}): Promise<Order[]> {
   let xs = [...db.orders].sort((a, b) => b.placedAt.localeCompare(a.placedAt));
   if (f.status) xs = xs.filter((o) => o.fulfilmentStatus === f.status);
-  if (f.paymentMethod) xs = xs.filter((o) => o.paymentMethod === f.paymentMethod);
   if (f.q) {
     const q = f.q.toLowerCase();
     xs = xs.filter((o) => o.reference.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.phone.includes(q));
@@ -141,7 +119,6 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
 
   const gov = db.governorates.find((g) => g.id === input.governorateId);
   if (!gov) return { ok: false, error: "Choose a governorate." };
-  if (input.paymentMethod !== "cod") return { ok: false, error: "Card payment is coming soon. Please choose cash on delivery." };
 
   const quote = await quoteCart(input);
   if (quote.notices.length || !quote.lines.length) return { ok: false, error: "Your bag changed. Please review it and try again.", quote };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Catalog } from "@/components/store/catalog";
 import { PageTitle } from "@/components/store/page-title";
 import { getCollectionBySlug, listCollections } from "@/server/data";
@@ -13,7 +14,12 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
   return c ? { title: c.name, description: c.description, alternates: { canonical: `/collections/${c.slug}` } } : {};
 }
 
-export default async function CollectionPage({ params, searchParams }: PageProps<"/collections/[slug]">) {
+// params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
+export default function CollectionPage(props: PageProps<"/collections/[slug]">) {
+  return <Suspense fallback={null}><CollectionPageContent {...props} /></Suspense>;
+}
+
+async function CollectionPageContent({ params, searchParams }: PageProps<"/collections/[slug]">) {
   const collection = await getCollectionBySlug((await params).slug);
   if (!collection) notFound();
   return (

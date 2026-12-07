@@ -29,25 +29,19 @@ async function Orders({ searchParams }: PageProps<"/admin/orders">) {
   const sp = await searchParams;
   const q = one(sp.q)?.slice(0, 80) ?? "";
   const status = Object.hasOwn(STATUS_LABEL, one(sp.status) ?? "") ? (one(sp.status) as FulfilmentStatus) : undefined;
-  const method = one(sp.method) === "cod" || one(sp.method) === "konnect" ? (one(sp.method) as "cod" | "konnect") : undefined;
-  const all = await listOrders({ q: q || undefined, status, paymentMethod: method });
+  const all = await listOrders({ q: q || undefined, status });
   const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(one(sp.page)) || 1));
   const rows = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const href = (p: number) => `/admin/orders?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), ...(method && { method }), page: String(p) })}`;
+  const href = (p: number) => `/admin/orders?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), page: String(p) })}`;
 
   return (
     <>
-      <form role="search" aria-label="Filter orders" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] lg:items-end">
+      <form role="search" aria-label="Filter orders" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_auto_auto] lg:items-end">
         <Input label="Search" name="q" defaultValue={q} placeholder="Reference, name or phone" />
         <Select label="Status" name="status" defaultValue={status ?? ""}>
           <option value="">All statuses</option>
           {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </Select>
-        <Select label="Payment" name="method" defaultValue={method ?? ""}>
-          <option value="">All methods</option>
-          <option value="cod">Cash on delivery</option>
-          <option value="konnect">Konnect</option>
         </Select>
         <Button type="submit">Apply</Button>
         <ButtonLink href="/admin/orders" variant="outline">Reset</ButtonLink>

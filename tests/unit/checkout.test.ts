@@ -52,10 +52,9 @@ describe("placeOrder", () => {
     expect(await trackOrder(r.reference, "+21699999999")).toBeNull();
   });
 
-  it("refuses more than stock, card payment and a used first-order code", async () => {
+  it("refuses more than stock and a used first-order code", async () => {
     const v = inStock();
     expect(await placeOrder(input(v.id, v.stockOnHand + 1))).toMatchObject({ ok: false });
-    expect(await placeOrder(input(v.id, 1, { paymentMethod: "konnect" }))).toMatchObject({ ok: false });
 
     const phone = "55 000 111";
     expect(await placeOrder(input(v.id, 1, { phone, promoCode: "WELCOME10" }))).toMatchObject({ ok: true });

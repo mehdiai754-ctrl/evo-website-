@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import type { Product } from "@/server/data/types";
+import { track } from "@/lib/analytics";
 import { addLine, cart } from "@/lib/cart";
 import { localStore } from "@/lib/local-store";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ export function ProductDetail({ product, sizeGuide, children }: { product: Produ
     });
     if (!next) return setMessage("This size is sold out.");
     cart.write(next);
+    track({ name: "add_to_cart", items: [{ id: product.id, name: product.name, variant: `${variant.colorName} / ${variant.size}`, category: product.category, priceMillimes: product.salePriceMillimes ?? product.priceMillimes, quantity }] });
     setQuantity(1);
     setMessage(`Added to bag: ${product.name}, ${variant.colorName}, ${variant.size}.`);
   }

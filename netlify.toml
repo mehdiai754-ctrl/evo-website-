@@ -5,4 +5,4 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# Security headers / CSP and Supabase remote_images are added in Phase 2 (B8, B3).
+# Security headers and CSP live in next.config.ts (headers()), so every host gets them.

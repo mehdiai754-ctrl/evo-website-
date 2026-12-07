@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Settings" };
 const AREAS = [
   { href: "/admin/settings/store", title: "Store", text: "Name, contact details, socials and the announcement bar." },
   { href: "/admin/settings/shipping", title: "Shipping", text: "Zone rates, free-delivery thresholds and delivery times." },
-  { href: "/admin/settings/payments", title: "Payments", text: "Cash on delivery and Konnect card payments." },
   { href: "/admin/marketing/meta-pixel", title: "Meta Pixel", text: "Pixel ID for Facebook and Instagram ads." },
   { href: "/admin/marketing/google-analytics", title: "Google Analytics", text: "GA4 Measurement ID." },
 ];

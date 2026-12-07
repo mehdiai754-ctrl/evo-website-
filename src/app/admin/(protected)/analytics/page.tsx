@@ -46,7 +46,6 @@ async function Figures() {
       </div>
       <div className="grid gap-8 lg:grid-cols-2">
         {table("Sales by category", a.byCategory, "Units")}
-        {table("Sales by payment method", a.byPaymentMethod, "Orders")}
       </div>
       {table("Sales by governorate", a.byGovernorate, "Orders")}
     </>

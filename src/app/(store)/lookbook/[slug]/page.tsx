@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ProductCard } from "@/components/store/product-card";
 import { Reveal } from "@/components/store/reveal";
 import { OG_BASE } from "@/lib/site";
@@ -21,7 +22,12 @@ export async function generateMetadata({ params }: PageProps<"/lookbook/[slug]">
   };
 }
 
-export default async function LookbookPage({ params }: PageProps<"/lookbook/[slug]">) {
+// params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
+export default function LookbookPage(props: PageProps<"/lookbook/[slug]">) {
+  return <Suspense fallback={null}><LookbookPageContent {...props} /></Suspense>;
+}
+
+async function LookbookPageContent({ params }: PageProps<"/lookbook/[slug]">) {
   const lb = await getLookbookBySlug((await params).slug);
   if (!lb) notFound();
   const products = await getProductsByIds(lb.productIds);

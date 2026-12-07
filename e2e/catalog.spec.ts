@@ -4,6 +4,7 @@ const cards = (page: import("@playwright/test").Page) => page.locator("main ul.g
 
 test("shop: filters and sort live in the URL and survive reload", async ({ page }) => {
   await page.goto("/shop");
+  await expect(cards(page).first()).toBeVisible(); // the grid streams in on a cache miss
   const total = await cards(page).count();
   expect(total).toBeGreaterThan(0);
 
@@ -48,7 +49,7 @@ test("collection page scopes products and 404s unknown slugs", async ({ page }) 
   // First hit on an unknown slug streams the 404 page with status 200 + noindex (Cache Components).
   await page.goto(`/collections/nope-${Date.now()}`);
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });
 
 test("quick view opens product summary", async ({ page }) => {

@@ -114,7 +114,7 @@ export interface Order {
   reference: string;
   fulfilmentStatus: FulfilmentStatus;
   paymentStatus: PaymentStatus;
-  paymentMethod: "cod" | "konnect";
+  paymentMethod: "cod";
   customerName: string;
   phone: string;
   email: string | null;
@@ -173,7 +173,7 @@ export interface ProductFilter {
   sort?: "new" | "price_asc" | "price_desc";
 }
 
-export interface OrderFilter { status?: FulfilmentStatus; paymentMethod?: "cod" | "konnect"; q?: string }
+export interface OrderFilter { status?: FulfilmentStatus; q?: string }
 
 /** Money movements (PLAN.md §7 `payments`). COD counts as revenue only once a charge is recorded as collected. */
 export interface Payment { id: string; orderId: string; kind: "charge" | "refund"; amountMillimes: Millimes; note: string; at: string }
@@ -191,7 +191,6 @@ export interface InventoryMovement {
 /** PLAN.md §7 `store_settings` keys used in Phase 1 (forms only; B5/B7 persist and wire them). */
 export interface StoreSettings {
   store: { name: string; email: string; phone: string; instagram: string; address: string; announcement: string };
-  payments: { codEnabled: boolean; konnectEnabled: boolean };
   metaPixel: { enabled: boolean; pixelId: string };
   ga4: { enabled: boolean; measurementId: string };
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { track } from "@/lib/analytics";
 import { placeOrderAction } from "@/app/(store)/checkout/actions";
 import { cart } from "@/lib/cart";
 import { formatTND } from "@/lib/money";
@@ -25,6 +26,12 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
   const [pending, setPending] = useState(false);
   const { lines, quote, notices, setNotices } = useQuote({ governorateId: governorateId || undefined, phone: phone || undefined });
   const [promoCode] = promoStore.use();
+  const begun = useRef(false);
+  useEffect(() => {
+    if (begun.current || !quote?.lines.length) return;
+    begun.current = true;
+    track({ name: "begin_checkout", items: quote.lines.map((l) => ({ id: l.productId, name: l.name, variant: `${l.colorName} / ${l.size}`, priceMillimes: l.unitPriceMillimes, quantity: l.quantity })) });
+  }, [quote]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,7 +44,7 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
       checkoutToken: checkoutToken.current,
       customerName: text("customerName"), phone: text("phone"), email: text("email"), governorateId,
       city: text("city"), addressLine: text("addressLine"), deliveryNotes: text("deliveryNotes"),
-      paymentMethod: text("paymentMethod"), promoCode: promoCode || undefined, termsAccepted: f.get("terms") === "on",
+      paymentMethod: "cod", promoCode: promoCode || undefined, termsAccepted: f.get("terms") === "on",
       lines: cart.read().map(({ variantId, quantity }) => ({ variantId, quantity })),
     });
     if (res.ok) {
@@ -105,10 +112,7 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
             <input type="radio" name="paymentMethod" value="cod" defaultChecked className="accent-ink" />
             <span className="text-sm">Cash on delivery</span>
           </label>
-          <label className={radio}>
-            <input type="radio" name="paymentMethod" value="konnect" disabled className="accent-ink" />
-            <span className="text-sm">Card (Konnect) <span className="text-muted">— coming soon</span></span>
-          </label>
+          {errors.paymentMethod && <p className="text-sm text-accent">{errors.paymentMethod}</p>}
         </fieldset>
 
         <div className="flex flex-col gap-2">

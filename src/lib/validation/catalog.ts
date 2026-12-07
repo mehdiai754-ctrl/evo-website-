@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { tnd } from "@/lib/money";
+import { isMediaSrc } from "@/lib/media";
 
 // Admin catalogue, content and settings forms (F9). Money is typed in TND and stored in millimes.
 const text = (max: number, msg = "Required.") => z.string().trim().min(1, msg).max(max);
@@ -41,7 +42,7 @@ export const productFormSchema = z
     seoDescription: z.string().trim().max(160, "At most 160 characters.").default(""),
     collectionIds: ids,
     variants: json(z.array(variantSchema).min(1, "Add at least one variant.")),
-    images: json(z.array(z.object({ src: z.string().startsWith("/"), alt: z.string().trim().max(200), colorName: z.string().nullable() }))),
+    images: json(z.array(z.object({ src: z.string().refine(isMediaSrc, "Unknown image."), alt: z.string().trim().max(200), colorName: z.string().nullable() }))),
   })
   .superRefine((d, ctx) => {
     if (d.salePrice !== null && d.salePrice >= d.price) ctx.addIssue({ code: "custom", path: ["salePrice"], message: "Sale price must be below the price." });
@@ -105,10 +106,6 @@ export const storeSettingsSchema = z.object({
   address: z.string().trim().max(200).default(""),
   announcement: z.string().trim().max(120).default(""),
 });
-
-export const paymentSettingsSchema = z
-  .object({ codEnabled: checkbox, konnectEnabled: checkbox })
-  .refine((d) => d.codEnabled || d.konnectEnabled, { path: ["codEnabled"], message: "Keep at least one payment method on." });
 
 export const metaPixelSchema = z
   .object({ enabled: checkbox, pixelId: z.string().trim().regex(/^(\d{15,16})?$/, "A Pixel ID is 15–16 digits.") })

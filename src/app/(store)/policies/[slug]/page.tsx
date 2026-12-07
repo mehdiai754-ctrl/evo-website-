@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { PageTitle } from "@/components/store/page-title";
 
 // Placeholder text until the client provides their own policies (PLAN.md F7).
@@ -39,7 +40,7 @@ const POLICIES: Record<string, { title: string; description: string; sections: [
     sections: [
       ["Prices", "Prices are in Tunisian dinars (TND) and include VAT."],
       ["Orders", "An order is accepted once we confirm it. We may cancel an order if a piece is out of stock or the details cannot be confirmed."],
-      ["Payment", "Payment is by cash on delivery. Online card payment will be offered soon."],
+      ["Payment", "Payment is by cash on delivery only."],
       ["Governing law", "These terms are governed by the laws of Tunisia."],
     ],
   },
@@ -56,7 +57,12 @@ export async function generateMetadata({ params }: PageProps<"/policies/[slug]">
   return p ? { title: p.title, description: p.description, alternates: { canonical: `/policies/${slug}` } } : {};
 }
 
-export default async function PolicyPage({ params }: PageProps<"/policies/[slug]">) {
+// params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
+export default function PolicyPage(props: PageProps<"/policies/[slug]">) {
+  return <Suspense fallback={null}><PolicyPageContent {...props} /></Suspense>;
+}
+
+async function PolicyPageContent({ params }: PageProps<"/policies/[slug]">) {
   const p = policy((await params).slug);
   if (!p) notFound();
   return (

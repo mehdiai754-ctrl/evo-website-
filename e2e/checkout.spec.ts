@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// Own client IP per project: with admin.spec's orders, one shared IP passed the 5 orders / 10 min limit and flaked the suite.
+test.use({ extraHTTPHeaders: async ({ isMobile }, provide) => provide({ "x-nf-client-connection-ip": isMobile ? "203.0.113.31" : "203.0.113.30" }) });
+
 // Orders placed here decrement in-memory stock on the dev server, so the size is picked from whatever is still available.
 async function addToBag(page: Page, slug = "oval-logo-tee") {
   await page.goto(`/products/${slug}`);
@@ -29,7 +32,6 @@ test("full sample purchase: product → bag drawer → checkout with promo → c
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("— applied")).toBeVisible();
   await expect(page.getByText("Discount (WELCOME10)")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Card \(Konnect\)/ })).toBeDisabled();
   await page.getByRole("checkbox", { name: /I accept the terms/ }).check();
   await page.getByRole("button", { name: /^Place order/ }).click();
 

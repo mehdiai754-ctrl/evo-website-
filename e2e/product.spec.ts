@@ -51,5 +51,5 @@ test("unknown product 404s", async ({ page }) => {
   // First hit on an unknown slug streams the 404 page with status 200 + noindex (Cache Components).
   await page.goto(`/products/nope-${Date.now()}`);
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });

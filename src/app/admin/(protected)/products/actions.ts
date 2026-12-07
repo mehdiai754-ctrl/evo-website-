@@ -1,33 +1,35 @@
 "use server";
+import { requireAdmin } from "@/server/auth/require-admin";
 import { redirect } from "next/navigation";
 import { productFormSchema } from "@/lib/validation/catalog";
-import { duplicateProduct, getAdminProduct, saveProduct, setProductStatus } from "@/server/data";
-import { failed, parseForm, revalidateCatalog, type FormState } from "../_lib/form";
+import { duplicateProduct, saveProduct, setProductStatus } from "@/server/data";
+import { failed, parseForm, refreshStore, type FormState } from "../_lib/form";
 
 const STATUSES = ["draft", "published", "archived"] as const;
 
-// shortcut: no requireAdmin/audit log in Phase 1; B2/B3 add both here.
 export async function saveProductAction(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
   const id = String(fd.get("id") ?? "") || null;
   const p = parseForm(productFormSchema, fd, ["collectionIds"]);
   if (!p.ok) return p.state;
-  const oldSlug = id ? (await getAdminProduct(id))?.slug : null;
-  const r = await saveProduct(id, p.data);
+  const r = await saveProduct(id, p.data, admin.id);
   if (!r.ok) return failed(fd, r.error, r.field);
-  await revalidateCatalog(oldSlug, p.data.slug);
+  refreshStore();
   redirect(`/admin/products/${r.id}?done=Saved.`);
 }
 
 export async function duplicateProductAction(fd: FormData) {
-  const r = await duplicateProduct(String(fd.get("id")));
+  const admin = await requireAdmin();
+  const r = await duplicateProduct(String(fd.get("id")), admin.id);
   if (r.ok) redirect(`/admin/products/${r.id}?done=${encodeURIComponent("Draft copy created with zero stock. Edit, then publish.")}`);
 }
 
 export async function setProductStatusAction(fd: FormData) {
+  const admin = await requireAdmin();
   const id = String(fd.get("id"));
   const status = STATUSES.find((s) => s === fd.get("status"));
   if (!status) return;
-  const r = await setProductStatus(id, status);
-  await revalidateCatalog((await getAdminProduct(id))?.slug);
+  const r = await setProductStatus(id, status, admin.id);
+  refreshStore();
   redirect(`/admin/products/${id}?${r.ok ? `done=${status === "published" ? "Published." : "Status updated."}` : `error=${encodeURIComponent(r.error)}`}`);
 }

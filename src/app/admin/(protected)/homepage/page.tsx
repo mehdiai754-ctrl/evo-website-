@@ -52,7 +52,7 @@ export default function HomepageEditor() {
       <AdminHeader eyebrow="Content" title="Homepage">
         <ButtonLink href="/" target="_blank" variant="outline">Open homepage ↗</ButtonLink>
       </AdminHeader>
-      <p className="max-w-2xl text-sm text-muted">Reorder, hide or edit sections. Changes show on the demo homepage on its next load (sample data: they reset when the server restarts).</p>
+      <p className="max-w-2xl text-sm text-muted">Reorder, hide or edit sections. Changes are live on the homepage as soon as you save.</p>
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <Sections />
       </Suspense>

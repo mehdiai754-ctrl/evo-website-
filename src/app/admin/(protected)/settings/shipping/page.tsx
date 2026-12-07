@@ -14,7 +14,7 @@ export default function ShippingSettingsPage() {
     <>
       <Link href="/admin/settings" className="eyebrow text-muted hover:text-ink">← Settings</Link>
       <AdminHeader eyebrow="Settings" title="Shipping" />
-      <p className="max-w-2xl text-sm text-muted">Rates apply at checkout straight away (sample data: they reset when the server restarts).</p>
+      <p className="max-w-2xl text-sm text-muted">Rates apply at checkout straight away.</p>
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <Zones />
       </Suspense>

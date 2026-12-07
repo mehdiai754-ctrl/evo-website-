@@ -1,0 +1,56 @@
+# Every suite against a fresh local Supabase stack: lint, types, unit (Vitest), RLS (pgTAP), integration, build, e2e (Playwright).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector
+      - run: supabase test db
+      - name: Write .env.local from the local stack
+        run: |
+          eval "$(supabase status -o env)"
+          cat > .env.local <<ENV
+          NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL=$API_URL
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
+          SUPABASE_SECRET_KEY=$SECRET_KEY
+          DATABASE_URL=$DB_URL
+          ORDER_TOKEN_SECRET=ci-order-token-secret-not-for-production
+          REVALIDATE_SECRET=ci-revalidate-secret
+          ENV
+      - run: npm run test:integration
+      - run: npm run build
+
+      - run: npx playwright install --with-deps chromium
+      # Against `next start`, not the dev server the config falls back to (reuseExistingServer picks this one up).
+      - run: |
+          npm run start > next.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000 && break; sleep 1; done
+          npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+            next.log

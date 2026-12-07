@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
-import { ConsentBanner } from "@/components/store/consent-banner";
-import { AnnouncementBar, DemoLabel, Footer, Header } from "@/components/store/shell";
+import { Suspense, type ReactNode } from "react";
+import { Analytics, ConsentBanner } from "@/components/store/consent-banner";
+import { getTrackingConfig } from "@/server/data";
+import { AnnouncementBar, Footer, Header } from "@/components/store/shell";
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
   return (
@@ -14,8 +15,14 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
-      <DemoLabel />
       <ConsentBanner />
+      <Suspense fallback={null}>
+        <Tracking />
+      </Suspense>
     </>
   );
+}
+
+async function Tracking() {
+  return <Analytics config={await getTrackingConfig()} />;
 }

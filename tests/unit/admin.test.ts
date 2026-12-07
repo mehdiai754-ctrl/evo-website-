@@ -63,7 +63,7 @@ describe("reports", () => {
     order({ id: "a" }), // delivered COD, collected
     order({ id: "b", paymentStatus: "unpaid", fulfilmentStatus: "shipped", placedAt: "2026-12-06T09:00:00.000Z" }), // COD uncollected
     order({ id: "c", fulfilmentStatus: "cancelled", paymentStatus: "unpaid" }),
-    order({ id: "d", paymentMethod: "konnect", paymentStatus: "partially_refunded", couponCode: "WELCOME10" }),
+    order({ id: "d", paymentStatus: "partially_refunded", couponCode: "WELCOME10" }),
   ];
   const r = buildReport({ orders: rows, payments: [pay("a", "charge", 97), pay("d", "charge", 97), pay("d", "refund", 20)], products: [], promoCodes: promoCodes.slice(0, 1) }, now, 3);
 
@@ -72,7 +72,7 @@ describe("reports", () => {
     expect(r.discountsMillimes).toBe(tnd(30));
     expect(r.refundsMillimes).toBe(tnd(20));
     expect(r.netMillimes).toBe(tnd(174));
-    expect(r.codCollectedMillimes).toBe(tnd(97));
+    expect(r.codCollectedMillimes).toBe(tnd(194)); // a and d
     expect(r.codUncollectedMillimes).toBe(tnd(97));
     expect([r.orders, r.pending, r.completed, r.cancelled]).toEqual([4, 0, 2, 1]);
     expect(r.aovMillimes).toBe(tnd(97));

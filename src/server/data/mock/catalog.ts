@@ -194,7 +194,6 @@ export async function listMedia() {
 
 const settings: StoreSettings = {
   store: { name: "EVO", email: "hello@evo.tn", phone: "+216 71 000 000", instagram: "@evo.tn", address: "Tunis, Tunisia", announcement: "Free delivery over 250 TND" },
-  payments: { codEnabled: true, konnectEnabled: false },
   metaPixel: { enabled: false, pixelId: "" },
   ga4: { enabled: false, measurementId: "" },
 };

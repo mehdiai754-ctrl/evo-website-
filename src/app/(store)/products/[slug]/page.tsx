@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductDetail, RecentlyViewed } from "@/components/store/product-detail";
+import { TrackEvent } from "@/components/store/consent-banner";
 import { Accordion } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { formatTND, MILLIMES_PER_TND } from "@/lib/money";
@@ -80,7 +82,12 @@ function SizeGuideTable({ guide }: { guide: SizeGuide }) {
   );
 }
 
-export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+// params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
+export default function ProductPage(props: PageProps<"/products/[slug]">) {
+  return <Suspense fallback={null}><ProductPageContent {...props} /></Suspense>;
+}
+
+async function ProductPageContent({ params }: PageProps<"/products/[slug]">) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
   const [all, zones] = await Promise.all([listProducts({ sort: "new" }), listShippingZones()]);
@@ -94,6 +101,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         // "<" escaped so product text can never close the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)).replace(/</g, "\\u003c") }}
       />
+      <TrackEvent event={{ name: "view_item", items: [{ id: product.id, name: product.name, category: product.category, priceMillimes: product.salePriceMillimes ?? product.priceMillimes, quantity: 1 }] }} />
       <div className="pt-4 lg:pt-8">
         <ProductDetail
           product={product}

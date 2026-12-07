@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tnd } from "@/lib/money";
-import { ga4Schema, metaPixelSchema, paymentSettingsSchema, productFormSchema, sectionContentSchemas } from "@/lib/validation/catalog";
+import { ga4Schema, metaPixelSchema, productFormSchema, sectionContentSchemas } from "@/lib/validation/catalog";
 import {
   adjustStock, applyOrderAction, collectionIdsFor, duplicateProduct, getAdminProduct, listAdminSections, listMovements, moveSection, saveProduct,
   setProductStatus, updateSectionContent,
@@ -121,25 +121,23 @@ describe("homepage editor", () => {
 });
 
 describe("settings schemas", () => {
-  it("validates marketing IDs and keeps a payment method on", () => {
+  it("validates marketing IDs", () => {
     expect(metaPixelSchema.safeParse({ enabled: "on", pixelId: "" }).success).toBe(false);
     expect(metaPixelSchema.safeParse({ enabled: "on", pixelId: "123456789012345" }).success).toBe(true);
     expect(ga4Schema.parse({ enabled: "on", measurementId: "g-abc123" }).measurementId).toBe("G-ABC123");
     expect(ga4Schema.safeParse({ measurementId: "UA-1" }).success).toBe(false);
-    expect(paymentSettingsSchema.safeParse({}).success).toBe(false);
-    expect(paymentSettingsSchema.parse({ codEnabled: "on" })).toEqual({ codEnabled: true, konnectEnabled: false });
   });
 });
 
 describe("store analytics", () => {
-  it("groups non-cancelled sales by category, governorate and payment method", () => {
+  it("groups non-cancelled sales by category and governorate", () => {
     const base = { reference: "R", paymentStatus: "paid", phone: "", email: null, city: "", addressLine: "", subtotalMillimes: 0, discountMillimes: 0,
       shippingMillimes: 0, couponCode: null, placedAt: "" } as const;
     const item = (productId: string, q: number, total: number) => ({ variantId: "v", productId, productName: "", sku: "", colorName: "", size: "", image: "",
       unitPriceMillimes: total / q, quantity: q, lineTotalMillimes: total });
     const os: Order[] = [
       { ...base, id: "1", fulfilmentStatus: "delivered", paymentMethod: "cod", customerName: "", governorateId: "tunis", items: [item("a", 2, 200), item("b", 1, 50)], totalMillimes: 250, couponCode: "X" },
-      { ...base, id: "2", fulfilmentStatus: "confirmed", paymentMethod: "konnect", customerName: "", governorateId: "sfax", items: [item("a", 1, 100)], totalMillimes: 100 },
+      { ...base, id: "2", fulfilmentStatus: "confirmed", paymentMethod: "cod", customerName: "", governorateId: "sfax", items: [item("a", 1, 100)], totalMillimes: 100 },
       { ...base, id: "3", fulfilmentStatus: "cancelled", paymentMethod: "cod", customerName: "", governorateId: "sfax", items: [item("a", 9, 900)], totalMillimes: 900 },
     ];
     const r = storeAnalytics(os, [{ id: "a", category: "Tops" }, { id: "b", category: "Bottoms" }] as never, (id) => id.toUpperCase());
@@ -147,7 +145,6 @@ describe("store analytics", () => {
     expect(r.units).toBe(4);
     expect(r.byCategory).toEqual([{ key: "Tops", salesMillimes: 300, count: 3 }, { key: "Bottoms", salesMillimes: 50, count: 1 }]);
     expect(r.byGovernorate.map((g) => g.key)).toEqual(["TUNIS", "SFAX"]);
-    expect(r.byPaymentMethod).toHaveLength(2);
     expect(r.couponOrderShare).toBe(0.5);
   });
 });

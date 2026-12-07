@@ -1,44 +1,34 @@
 "use server";
-import { ga4Schema, metaPixelSchema, paymentSettingsSchema, shippingZoneSchema, storeSettingsSchema } from "@/lib/validation/catalog";
-import { listAdminProducts, saveSettings, updateShippingZone } from "@/server/data";
-import { failed, parseForm, revalidateStore, type FormState } from "../_lib/form";
+import { requireAdmin } from "@/server/auth/require-admin";
+import { ga4Schema, metaPixelSchema, shippingZoneSchema, storeSettingsSchema } from "@/lib/validation/catalog";
+import { saveSettings, updateShippingZone, type StoreSettings } from "@/server/data";
+import { failed, parseForm, refreshStore, type FormState } from "../_lib/form";
+import type { z } from "zod";
 
-// shortcut: Phase 1 settings are forms over in-memory values; B5 persists them (owner-only), B7 wires Pixel/GA4.
+// Owner-only. Saved to store_settings; the storefront layout reads Pixel/GA4 from the store cache.
 const SAVED = { ok: "Saved." };
 
-export async function saveStoreAction(_: FormState, fd: FormData): Promise<FormState> {
-  const p = parseForm(storeSettingsSchema, fd);
-  if (!p.ok) return p.state;
-  await saveSettings("store", p.data);
-  return SAVED;
+function settingsAction<K extends keyof StoreSettings>(key: K, schema: z.ZodType<StoreSettings[K], unknown>) {
+  return async (_: FormState, fd: FormData): Promise<FormState> => {
+    const admin = await requireAdmin("owner");
+    const p = parseForm(schema, fd);
+    if (!p.ok) return p.state;
+    await saveSettings(key, p.data, admin.id);
+    refreshStore(); // the storefront layout reads the Pixel / GA4 IDs
+    return SAVED;
+  };
 }
 
-export async function savePaymentsAction(_: FormState, fd: FormData): Promise<FormState> {
-  const p = parseForm(paymentSettingsSchema, fd);
-  if (!p.ok) return p.state;
-  await saveSettings("payments", p.data);
-  return SAVED;
-}
-
-export async function saveMetaPixelAction(_: FormState, fd: FormData): Promise<FormState> {
-  const p = parseForm(metaPixelSchema, fd);
-  if (!p.ok) return p.state;
-  await saveSettings("metaPixel", p.data);
-  return SAVED;
-}
-
-export async function saveGa4Action(_: FormState, fd: FormData): Promise<FormState> {
-  const p = parseForm(ga4Schema, fd);
-  if (!p.ok) return p.state;
-  await saveSettings("ga4", p.data);
-  return SAVED;
-}
+export const saveStoreAction = settingsAction("store", storeSettingsSchema);
+export const saveMetaPixelAction = settingsAction("metaPixel", metaPixelSchema);
+export const saveGa4Action = settingsAction("ga4", ga4Schema);
 
 export async function saveZoneAction(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin("owner");
   const p = parseForm(shippingZoneSchema, fd);
   if (!p.ok) return p.state;
-  const r = await updateShippingZone(p.data);
+  const r = await updateShippingZone(p.data, admin.id);
   if (!r.ok) return failed(fd, r.error);
-  revalidateStore(...(await listAdminProducts()).map((x) => `/products/${x.slug}`)); // product pages show delivery rates; checkout quotes live
+  refreshStore(); // product pages show delivery rates
   return SAVED;
 }

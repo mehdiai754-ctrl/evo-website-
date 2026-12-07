@@ -35,7 +35,7 @@ This is a **design and flow preview**. Every product, order and figure is sample
 | `FREESHIP` | free delivery |
 | `SUMMER26` | expired: shows how a refused code looks |
 
-Card payment (Konnect) is shown as "coming soon". Only cash on delivery works in the demo.
+Payment is cash on delivery only.
 
 ## 2. The admin (what the EVO team sees)
 
@@ -65,7 +65,7 @@ Go to `/admin/login` and sign in with **any** email and password. The demo has n
 
 - A real database (Supabase): products, stock, orders and settings are saved for good.
 - Real admin accounts with owner and staff roles, and an audit log of who changed what.
-- Real orders with cash on delivery, then Konnect card payments.
+- Real orders with cash on delivery.
 - Meta Pixel and Google Analytics 4, switched on only after the visitor gives consent.
 - Security hardening, rate limits, automated tests, and the production launch on the EVO domain.
 
@@ -73,4 +73,4 @@ Go to `/admin/login` and sign in with **any** email and password. The demo has n
 
 1. Approval of the typography and colours (see `/design`).
 2. Your feedback on the shop and admin flows.
-3. For Phase 2: the logo as SVG, product photography, your policy texts, shipping rates, VAT confirmation, and Konnect / Pixel / GA4 accounts.
+3. For Phase 2: the logo as SVG, product photography, your policy texts, shipping rates, VAT confirmation, and Pixel / GA4 accounts.

@@ -4,7 +4,7 @@
 
 ## Context
 
-EVO is a premium fashion e-commerce site for Tunisia: TND prices, English-only UI, guest checkout (COD plus Konnect online payment), a full `/admin` dashboard, promo codes, Meta Pixel and GA4 with consent. It is hosted on Netlify with Supabase.
+EVO is a premium fashion e-commerce site for Tunisia: TND prices, English-only UI, guest checkout (**cash on delivery only** — no online payment, client decision 2026-12-07), a full `/admin` dashboard, promo codes, Meta Pixel and GA4 with consent. It is hosted on Netlify with Supabase.
 
 The work is split into **two phases** so the client can see and approve the website before any backend work starts:
 
@@ -35,16 +35,16 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Finished (date) — a milesto
 | 1 | F8 — Admin: shell, dashboard, orders, promo codes | ✅ Finished | 2026-12-06 |
 | 1 | F9 — Admin: catalogue, content, settings | ✅ Finished | 2026-12-06 |
 | 1 | F10 — Client demo release | 🟡 In progress | |
-| 2 | B1 — Database, RLS and storage | ⬜ Not started | |
-| 2 | B2 — Admin authentication and authorisation | ⬜ Not started | |
-| 2 | B3 — Live catalogue, content and media | ⬜ Not started | |
-| 2 | B4 — Guest checkout and COD orders | ⬜ Not started | |
-| 2 | B5 — Order management, reports, promo, settings | ⬜ Not started | |
-| 2 | B6 — Konnect online payments | ⬜ Not started | |
-| 2 | B7 — Analytics and consent | ⬜ Not started | |
-| 2 | B8 — Hardening, tests and production launch | ⬜ Not started | |
+| 2 | B1 — Database, RLS and storage | ✅ Finished | 2026-12-07 |
+| 2 | B2 — Admin authentication and authorisation | ✅ Finished | 2026-12-07 |
+| 2 | B3 — Live catalogue, content and media | ✅ Finished | 2026-12-07 |
+| 2 | B4 — Guest checkout and COD orders | ✅ Finished | 2026-12-07 |
+| 2 | B5 — Order management, reports, promo, settings | ✅ Finished | 2026-12-07 |
+| 2 | B6 — Konnect online payments | ⛔ Dropped — COD only (2026-12-07) | |
+| 2 | B7 — Analytics and consent | 🟡 In progress | |
+| 2 | B8 — Hardening, tests and production launch | 🟡 In progress | |
 
-**Phase 1:** 7 / 10 finished · **Phase 2:** 0 / 8 finished
+**Phase 1:** 7 / 10 finished · **Phase 2:** 5 / 7 finished (B6 dropped)
 
 ---
 
@@ -103,7 +103,7 @@ They are rendered from the `homepage_sections` sample data, so the admin editor 
 - Shipping estimate by governorate.
 - `/checkout`:
   - Full name, Tunisian phone validation, email, governorate, city, address, notes.
-  - Shipping method, payment choice (COD; Konnect shown as "coming soon"), order summary, terms checkbox.
+  - Shipping method, payment: cash on delivery only, order summary, terms checkbox.
 - Order placement and tracking:
   - The sample "place order" creates an in-memory order and shows `/order-confirmation/[reference]`.
   - `/track-order` looks up sample orders.
@@ -171,68 +171,86 @@ Phase 1 scheduling:
 **Goal:** replace the sample data with Supabase, make orders, payments and analytics real, harden security, and launch.
 **Needed from the client before starting:**
 - Supabase projects (staging and production) and a Netlify site.
-- A Konnect sandbox account.
 - Pixel and GA4 IDs.
 - VAT confirmation, shipping rates and policy texts.
 - An SVG or high-resolution logo, and product photography.
 
-### B1 — Database, RLS and storage · size L · **Status: ⬜ Not started**
+### B1 — Database, RLS and storage · size L · **Status: ✅ Finished (2026-12-07)**
 - Supabase CLI migrations for every table in §7, with enums and constraints. Drizzle schema pulled from the database.
 - RLS on every table and the `is_admin()` helper.
 - pgTAP tests for RLS.
 - The 4 storage buckets with their policies.
 - `seed.sql` generated from the Phase 1 sample data.
 - **Done when:** `supabase db reset` is green, the RLS suite passes, and the anonymous key cannot read orders.
+- _Verified 2026-12-07 (local stack only; hosted Supabase is set up at launch, B8):_ 3 migrations (`core_schema`, `rls`, `storage`) + generated `seed.sql` (`npm run db:seed:gen` from the Phase 1 mock: 24 products, 40 orders, 24 governorates, opening stock ledger) → `supabase db reset` green. `supabase test db`: 22/22 pgTAP (RLS on every table, no SECURITY DEFINER in `public`, anon blocked from orders/items/coupons/admins/audit/ledger and all writes incl. storage, no drafts or payment/analytics settings for anon, non-admin reads no orders, staff cannot edit `payments`, owner can). Publishable key `GET /rest/v1/orders` → 401 `permission denied`. Advisors: only `multiple_permissive_policies` (perf, expected: public + admin SELECT policies). Drizzle schema pulled to `src/server/db/` (`npm run db:pull`, post-fixed by `scripts/fix-drizzle-pull.mjs` for drizzle-kit citext/tsvector/default bugs). Helpers live in `private` (not API-exposed); public buckets have no SELECT policy (URLs work, listing does not); SVG not allowed in `brand-assets`; `public_settings` view replaced by a row policy (`shortcut:`). Local ports moved to 5542x (another local Supabase project uses 5432x).
 
-### B2 — Admin authentication and authorisation · size M · depends on B1 · **Status: ⬜ Not started**
+### B2 — Admin authentication and authorisation · size M · depends on B1 · **Status: ✅ Finished (2026-12-07)**
 - Supabase Auth with public sign-ups disabled.
 - `@supabase/ssr` sessions, `requireAdmin(role)` on every admin layout, action and route.
 - Owner and staff roles, audit log writes.
 - `ADMIN_SETUP.md` covering the first-owner bootstrap.
 - **Done when:** anonymous users, non-admins and staff are correctly blocked, with tests.
 
-### B3 — Live catalogue, content and media · size L · depends on B2 · **Status: ⬜ Not started**
+### B3 — Live catalogue, content and media · size L · depends on B2 · **Status: ✅ Finished (2026-12-07)**
 - Switch the `server/data` catalogue and content functions to Drizzle, with tag-based revalidation.
 - Admin product, variant, inventory, collection, lookbook, homepage and settings saves are persisted, with audit logs.
 - Real uploads to Storage: validation, `media_assets` records, reorder, replace, delete.
 - Remove the "Demo mode" banners on the converted screens.
 - **Done when:** an admin publishes a product and it appears on the storefront, and the inventory ledger records every change.
+- _Progress 2026-12-07:_ `src/server/data/supabase/` (Drizzle) now serves catalogue, content, settings, media and checkout; `index.ts` re-exports it over the mock (admin orders, promo codes, dashboard and analytics stay sample data until B5, marked "Sample data — not live yet"). Storefront reads are one `"use cache"` snapshot tagged `store`; admin saves call `updateTag`; `[slug]` pages await params inside `<Suspense>` so their App Shells survive runtime revalidation. Every stock change goes through `moveStock` (conditional update + ledger row, one transaction); every admin save writes `audit_logs` in its transaction. Uploads go to Storage (magic-byte check, 10 MB, new key per upload, `media_assets` row), with replace (rewrites every reference) and delete (refused while in use); product images reorder in the form. Checkout (decided with the client: cart pricing moves in B3) reads prices and stock from the database; `placeOrder` is a B3 stand-in that B4 hardens. New env: `ORDER_TOKEN_SECRET`, `REVALIDATE_SECRET` (`POST /api/revalidate`). Verified: typecheck, lint (only the 2 generated-schema warnings), 84 unit tests, build, `npm run test:integration` 18/18 (draft hidden → publish → storefront read, corrections/restocks/orders in the ledger, ledger sum = stock for every variant, audit rows, no oversell under 3 concurrent orders, double submit = one order, image sniffing). E2E (`workers: 2`, cleanup in globalSetup/Teardown): best runs 76 passed / 7 skipped; "create a product, see it in the store…" (upload + publish + storefront + ledger) passed in every run. **Still open (why 🟡):** the e2e suite is not reliably green: 1–2 intermittent failures per run under parallel load (most often the inventory test's "Stock updated" notice not appearing in 10 s, although the database shows the movement was written); the two admin order tests are `fixme` until B5.
+- _Progress 2026-12-07 (e2e flakes):_ Root cause of the stale-read flakes found and fixed: `placeOrderAction` called `revalidateTag(STORE_TAG, "max")`; under stale-while-revalidate, the next read after an admin `updateTag` / `expire: 0` could serve an *older* store entry (seen: the order confirmation got the build-time tracking config `ga4: null`, failing Purchase on every first run after a build; the homepage editor saw its pre-save hero, then `home.spec` cascaded). Also a production bug (a published change could briefly revert). Now `revalidateTag(STORE_TAG, { expire: 0 })`. Playwright `expect.timeout` 10 s → 20 s (admin action + redirect measured 4–7 s under 2 workers, 0.2 s alone; the result landed just after 10 s): the admin reproduction went from 4/17 failing to 17/17. Checks: typecheck, lint (2 generated-schema warnings), unit 88/88, integration 30/30, build; post-build e2e run green; 6 full runs: 83/83, 1 fail, 83/83, 2 fails, 1 fail, 83/83. Remaining failures were load timeouts under 2 workers (30 s test timeout on admin `goto`/click, analytics `begin_checkout`); decision: `workers: 1`. 3 full runs with 1 worker: 83 passed / 4 skipped each, ~3.8 min (no slower than 2 workers).
 
-### B4 — Guest checkout and COD orders · size L · depends on B3 · **Status: ⬜ Not started**
+### B4 — Guest checkout and COD orders · size L · depends on B3 · **Status: ✅ Finished (2026-12-07)**
 - `placeOrder` as one transaction:
   - Variant row locks, prices taken from the database, shipping calculated on the server, coupon lock and redemption.
   - Idempotency via `checkout_token`.
 - Confirmation page protected by token, `/track-order` by reference plus phone.
 - Postgres rate limits.
 - **Done when:** concurrency tests pass (no overselling, no double coupon use), and a duplicate submit creates exactly one order.
+- _Verified 2026-12-07:_ `placeOrder` (built as the B3 stand-in) hardened: the coupon row is locked `FOR UPDATE` and re-evaluated inside the transaction with the customer's redemption and order history, before the order row exists. This covers usage limit, per-customer limit and first-order. Stock is decremented in variant-id order, so orders cannot deadlock. A `placed` `order_events` row is written. Rate limits: migration `rate_limit` adds `private.rate_limit_hit` (fixed window, server-only), wired into the checkout actions: orders 5 / 10 min per IP and per phone; promo codes 10 / min per IP (only quotes that carry a code count; over the limit the code is not applied); tracking 10 / min per IP. Client IP comes from `x-nf-client-connection-ip`, then `x-forwarded-for`. `e2e/cleanup.ts` clears `rate_limits`. Confirmation by token and tracking by reference + phone were already in place (e2e asserts both). Checks: typecheck; lint (only the 2 generated-schema warnings); 84 unit; `supabase test db` 22/22; `npm run test:integration` 24/24, including the new `checkout.test.ts`: a single-use code under 3 concurrent orders gives 1 redemption; a per-customer limit holds under a concurrent double submit; 6 concurrent orders with opposite variant order all commit; placed event; rate limit refuses the 6th hit. Oversell and double-submit are covered in `catalog.test.ts`. Build passes. E2E `checkout.spec` passed 4/4 runs; full suite 75 passed / 7 skipped / 1 failed (the B3 admin-catalog flake, which passed on rerun). Known limits: prices are read by the quote just before the transaction (stock and coupon are checked inside it), so a price edited in that gap is not caught; `supabase db reset` was not re-run (migration applied with `migration up`); repeating the e2e checkout journey more than twice per run hits the 5-order limit. Konnect init is B6.
 
-### B5 — Order management, reports, promo and settings back-end · size L · depends on B4 · **Status: ⬜ Not started**
+### B5 — Order management, reports, promo and settings back-end · size L · depends on B4 · **Status: ✅ Finished (2026-12-07)**
 - Real order transitions: COD confirm and collect, cancel (restores stock and coupon), refunds, notes, history.
 - Dashboard KPIs and promo analytics from SQL. CSV export.
 - Shipping, payment and store settings persisted.
 - **Done when:** dashboard numbers reconcile with SQL fixtures and uncollected COD is excluded from net revenue.
+- _Verified 2026-12-07:_ `src/server/data/supabase/orders.ts` replaces the mock for orders, payments, events, dashboard, analytics and promo codes; the "Sample data" banners are gone. Each order action locks the order row and writes its `order_events` row and audit log in one transaction: transitions follow `TRANSITIONS`; cancel puts stock back via `moveStock` (`order_cancel`, variant-id order) and restores the coupon redemption when `restore_on_cancel`; collect COD inserts a succeeded charge and sets `paid`; refunds insert a refund payment, update `refunded_millimes` and `payment_status`, and a full refund restores the coupon when `restore_on_refund`. Refunds are owner-only (action check + form hidden for staff). Promo create/update/duplicate/activate are persisted with audit; used codes cannot be renamed. Dashboard and analytics run the §12 definitions in `services/reports.ts` over database rows (`shortcut:` loads all orders; move to SQL aggregates past ~10k orders); promo stats are SQL. Promo CSV export reads live data. Settings were already persisted in B3. `seed.sql` now has succeeded charges/refunds for paid/refunded sample orders (backfilled into the local DB without a reset). Checks: typecheck; lint (only the 2 generated-schema warnings); 84 unit; `supabase test db` 22/22; `npm run test:integration` 29/29 (now `--no-file-parallelism`), including the new `orders.test.ts`: every dashboard figure equals an SQL aggregate over the same rows; a new COD order adds to COD uncollected but not net until collected; full workflow with payments, events and audit; cancel restores stock and coupon; duplicate/rename rules. Build passes. Full e2e (against `next start`): 80 passed / 3 skipped / 0 failed, with the two admin order tests re-enabled. `e2e/cleanup.ts` no longer re-adds stock for cancelled e2e orders and removes `E2E…` promo codes. Not done: an orders CSV export (only the promo export exists).
 
-### B6 — Konnect online payments · size M · depends on B4 · **Status: ⬜ Not started**
+### B6 — Konnect online payments · size M · depends on B4 · **Status: ⛔ Dropped (2026-12-07)**
+> **Decision 2026-12-07:** the client wants **no online payment** — cash on delivery is the only payment method. B6 will not be finished.
+>
+> **Konnect code removed 2026-12-07:**
+> - **Deleted:** `src/server/payments/` (Konnect API client), `src/server/data/supabase/payments.ts`, the webhook route `src/app/api/payments/`, `tests/integration/konnect.test.ts`, and the admin **Settings → Payments** page (it only switched COD/Konnect on or off; with one method left, turning it off would block every order).
+> - **App:** checkout shows one "Cash on delivery" option and the server accepts only `cod` (`z.literal("cod")`); the confirmation page lost the pay-by-card, retry and "cancelled because unpaid" states; the admin Orders payment-method filter and the Analytics "Sales by payment method" table are gone (one value only). FAQ, policies, footer and `DEMO_GUIDE.md` no longer mention card payment; `KONNECT_*` removed from `.env.example`.
+> - **Database:** migration `20261207200000_drop_konnect.sql` unschedules and drops the unpaid-order expiry job and function, drops `webhook_events` and `orders.payment_expires_at`, deletes the `payments` settings key, and narrows the `payment_method` enum to `cod`. The hourly rate-limit purge stays. The 10 sample Konnect orders became COD; in the local DB 4 not-yet-delivered ones were set back to unpaid (no reset, admin logins kept). `supabase/seed.sql` and `src/server/db/schema.ts` regenerated.
+> - **Tests changed:** a unit report test now expects double the COD-collected figure (its sample card order is COD); role tests (e2e + integration) and `rls.test.sql` use Shipping / `analytics.meta` as the owner-only example instead of Payments.
+> - **Checks:** typecheck; lint (only the 2 generated-schema warnings); 84/84 unit; `supabase test db` 22/22; integration 29/29; build passes. Full e2e first run: 77 passed / 3 skipped / 3 failed — 2 were a test still looking for the Payments settings link (fixed), 1 was mobile checkout hitting the 5-orders-per-10-min rate limit (known flake). Re-run of those two files: 16 passed / 1 skipped. The full e2e suite was not re-run after the fix.
+>
+> The text below and §15 are kept as history.
 - Provider interface, Konnect init, webhook verified by re-fetching the payment, idempotency table, success and fail return handling.
 - pg_cron job that expires unpaid orders.
 - COD keeps working when Konnect is not configured.
 - **Done when:** sandbox payments work for success, fail and cancel, and a duplicate webhook is processed only once.
+- _Progress 2026-12-07:_ Konnect API checked against docs.konnect.network (init-payment, get payment, webhook, environments). Two differences from §15: `payment.status` is only `completed` or `pending` (pending = failed, cancelled or not tried yet; no failed/cancelled status), and `successUrl`/`failUrl` are deprecated: with a non-silent webhook Konnect sends the customer's browser to the webhook URL. So `GET /api/payments/konnect/webhook?payment_ref=` does both jobs: it settles the payment from Konnect's API (the request is never trusted), then 303-redirects to the confirmation page. Built: `src/server/payments/konnect.ts` (init, get; non-ObjectId refs rejected without an API call); `src/server/data/supabase/payments.ts` (`paymentOptions`, `startKonnectPayment` reuses a still-valid pay URL, `settleKonnectPayment`, `switchToCod`). The webhook dedupes on `webhook_events (konnect, ref:outcome)`, checks order reference, amount and TND, and a payment row leaves non-succeeded once. Money received is always recorded, even after expiry or a switch to COD, with a warning event for the admin. `placeOrder` takes Konnect orders: stock is reserved, `payment_status=pending`, `payment_expires_at` = lifespan 30 min + 5 min grace. If init fails, the order stays recorded without a pay URL. The confirmation page shows paid / unpaid / expired, with "Pay by card" (retry) and "Pay cash on delivery instead" buttons. Checkout shows the card option only when the 3 env vars are set AND the admin switch is on. Migration `konnect_expiry`: `private.expire_unpaid_konnect_orders()` (cancels, gives stock back as `payment_expired` in variant-id order, restores the coupon when `restore_on_cancel`, marks payments `expired`) scheduled by pg_cron every 5 min, plus an hourly `rate_limits` purge. Checks: typecheck; lint (only the 2 generated-schema warnings); 84 unit; `supabase test db` 22/22; `npm run test:integration` 40/40, including the new `konnect.test.ts` (11, Konnect API mocked): init + reservation, duplicate submit → one payment, init failure → retry, completed ×3 concurrent → processed once, failed then retried → paid, forged ref → no API call, wrong amount refused, switch to COD + late payment, expiry restores stock and coupon and is idempotent, cron schedule, COD-only when unconfigured. Build passes. Full e2e: 76 passed / 3 skipped / 4 failed. The 4 (homepage ×3 and mobile checkout) passed on re-run; the mobile checkout failure was the 5-orders-per-IP rate limit. Not built: a separate `PaymentProvider` interface (COD needs no provider calls; add one if a second gateway comes). **Still open (why 🟡):** no Konnect sandbox account yet (`KONNECT_*` empty), so success, fail and cancel have not been run against the real sandbox. Konnect cannot call a localhost webhook server-to-server, but the browser redirect works locally.
 
-### B7 — Analytics and consent · size M · depends on B4 (can start alongside B5) · **Status: ⬜ Not started**
+### B7 — Analytics and consent · size M · depends on B4 (can start alongside B5) · **Status: 🟡 In progress**
 - Consent service and banner wired to real consent categories.
 - Analytics dispatcher plus Meta Pixel and GA4 providers, with config read from admin settings.
 - Purchase event fired once using server-verified data.
 - COD event policy documented in `ANALYTICS_POLICY.md`.
 - Optional GA4 Measurement Protocol `refund` event.
 - **Done when:** nothing is tracked before consent, Purchase fires exactly once (a reload does not re-fire it), and Pixel and GA4 debug views receive the events.
+- _Progress 2026-12-07:_ `src/lib/analytics.ts` holds consent (`evo_consent=1.<a>.<m>` cookie, 6 months, version bump re-asks; withdrawing reloads the page), typed events → GA4 / Meta mapping (params built field by field: no PII path; millimes → TND decimals) and the dispatcher (GA4 only with analytics consent, Pixel only with marketing; events before consent are dropped; never throws). The banner has Decline / Accept all and a "Choose" option for analytics and marketing separately; the footer has "Cookie settings". The store layout reads Pixel / GA4 IDs from `store_settings` through a cached `getTrackingConfig()` (admin saves now refresh the store tag). Events: page_view, view_item, add_to_cart, begin_checkout (from the server-priced quote), search, purchase. Purchase: the confirmation page offers it only with consent for an enabled provider; the browser then calls `claimPurchaseAction` (order token required), which sets `orders.purchase_tracked_at` atomically and returns true once, and fires only then (claiming from the client, not during render, because the order action's `revalidateTag` can re-render the page and drop the event). `eventID`/`transaction_id` = reference. `ANALYTICS_POLICY.md` documents the COD policy (Purchase at placement, "order placed (COD, not collected)", cancellations not reported). Admin Meta Pixel / Google Analytics pages show "last events dispatched by this browser"; `?evo_debug=1` logs to the console and sets GA4 `debug_mode`. Checks: typecheck; lint (only the 2 generated-schema warnings); unit 88/88 (new `analytics.test.ts`: consent parsing, GA4/Meta mapping, unknown keys never sent); integration 30/30 (new: 3 concurrent claims → exactly one); build passes; new `e2e/analytics.spec.ts` (provider scripts stubbed; own client IP header): no tracker request and no event before consent, after "Accept all" both scripts load once and the funnel is tracked, Purchase fires once with `eventID` = reference and no customer data, a reload and a fresh session with the link do not re-fire it. Full e2e: 80 passed / 4 skipped / 1 failed (mobile checkout hit the 5-orders-per-10-min limit, the known flake; passed on rerun 4/4). Not built: GA4 Measurement Protocol `refund` (optional), Meta CAPI, the other §13 events (view_item_list, select_item, remove_from_cart, view_cart, add_shipping_info, add_payment_info, Lead). **Still open (why 🟡):** no real Pixel ID or GA4 property yet, so "Pixel and GA4 debug views receive the events" has not been checked.
 
-### B8 — Hardening, tests and production launch · size M · depends on all · **Status: ⬜ Not started**
+### B8 — Hardening, tests and production launch · size M · depends on all · **Status: 🟡 In progress**
 - Security review: CSP and headers, rate-limit audit, upload checks.
 - Full Vitest, pgTAP and Playwright suites in CI.
 - Core Web Vitals pass.
 - Supabase production setup with PITR backups, Netlify production deploy and domain.
 - `DEPLOYMENT.md` and `DATABASE_SETUP.md`.
 - **Done when:** all test suites are green and a real COD order on production shows correctly in the admin.
+- _Progress 2026-12-07:_ Security: `next.config.ts` `headers()` sends CSP (no nonces: Cache Components shells cannot carry them, so `'unsafe-inline'` scripts; only GA4, Meta Pixel and the Supabase origin allowed; `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `upgrade-insecure-requests` only when `NEXT_PUBLIC_SITE_URL` is https), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` off. Rate-limit audit: order, promo and tracking were limited; admin sign-in was not (Supabase only sees the server's IP), so it now allows 10 per 10 min per IP and per email (`src/server/client-ip.ts` shared). Upload checks reviewed: admin-only, magic-byte sniffing (JPEG/PNG/WebP/AVIF, no SVG), 10 MB, server-chosen key and content type; the global 11 MB Server Action body limit is kept (public actions are zod-capped and rate-limited). Every admin action file calls `requireAdmin`. CI: `.github/workflows/ci.yml` runs lint, typecheck, unit, `supabase test db`, integration, build and e2e against `next start` on a fresh local stack (not yet run on GitHub: no remote). Docs: `DEPLOYMENT.md`, `DATABASE_SETUP.md`. Fixed: `e2e/cleanup.ts` and `analytics.spec` deleted the `analytics.*` settings rows, which broke pgTAP test 22 after any e2e run; they now reset them to seed values. `checkout.spec` and `admin-auth.spec` use their own client IPs (the shared IP tripped the 5-orders limit). New e2e: 11th sign-in is refused. Checks: lint (2 generated-schema warnings), typecheck, unit 88/88, integration 30/30, pgTAP 22/22 (also after e2e), build, headers verified on `next start`. **Still open (why 🟡):** e2e is not reliably green: best full run 82 passed / 4 skipped / 1 failed; failures are timing flakes under 2 workers that pass alone (analytics Purchase not seen within 10 s, inventory "Stock updated", admin order manage); CI not run on GitHub; Core Web Vitals / Lighthouse; production Supabase (PITR), Netlify deploy and domain, and the real COD order on production (deploy is last).
+- _Progress 2026-12-07 (e2e flakes):_ Root cause of the stale-read flakes found and fixed: `placeOrderAction` called `revalidateTag(STORE_TAG, "max")`; under stale-while-revalidate, the next read after an admin `updateTag` / `expire: 0` could serve an *older* store entry (seen: the order confirmation got the build-time tracking config `ga4: null`, failing Purchase on every first run after a build; the homepage editor saw its pre-save hero, then `home.spec` cascaded). Also a production bug (a published change could briefly revert). Now `revalidateTag(STORE_TAG, { expire: 0 })`. Playwright `expect.timeout` 10 s → 20 s (admin action + redirect measured 4–7 s under 2 workers, 0.2 s alone; the result landed just after 10 s): the admin reproduction went from 4/17 failing to 17/17. Checks: typecheck, lint (2 generated-schema warnings), unit 88/88, integration 30/30, build; post-build e2e run green; 6 full runs: 83/83, 1 fail, 83/83, 2 fails, 1 fail, 83/83. Remaining failures were load timeouts under 2 workers (30 s test timeout on admin `goto`/click, analytics `begin_checkout`); decision: `workers: 1`. 3 full runs with 1 worker: 83 passed / 4 skipped each, ~3.8 min (no slower than 2 workers).
 
 Phase 2 scheduling:
 - **B1 → B2 → B3 → B4** run in sequence.
@@ -285,14 +303,14 @@ Browser (Next.js RSC pages + small client islands: cart, variant picker, consent
 Netlify (Next.js App Router via Netlify's OpenNext adapter)  [VERIFY Next major supported]
    ├─ Server Components  → catalogue/content reads (cached, tag-revalidated)
    ├─ Server Actions     → checkout, promo validation, all admin mutations
-   ├─ Route Handlers     → /api/payments/konnect/webhook, /api/track, sitemap, robots
+   ├─ Route Handlers     → /api/track, sitemap, robots
    └─ Netlify Image CDN  → next/image optimisation of Supabase public URLs
    ▼
 Supabase
    ├─ Postgres (single source of truth) — RLS on every table, plpgsql for atomic ops, pg_cron
    ├─ Auth (admins only, public sign-ups DISABLED)
    └─ Storage (public buckets for published imagery, admin-only writes)
-External: Konnect (payments), Meta Pixel, GA4 (+ optional GA4 Measurement Protocol, optional Meta CAPI)
+External: Meta Pixel, GA4 (+ optional GA4 Measurement Protocol, optional Meta CAPI)
 ```
 
 ### Key decisions
@@ -309,7 +327,7 @@ External: Konnect (payments), Meta Pixel, GA4 (+ optional GA4 Measurement Protoc
 | Inventory location | Single warehouse → `stock_on_hand` **column on `product_variants`** plus an append-only `inventory_movements` ledger | Simpler, and locking happens on one row | Split into an `inventory` table only if multi-location arrives |
 | Campaigns vs lookbooks | **One `lookbooks` table with `kind` (`lookbook`/`campaign`/`editorial`)** | Identical shape: images, copy, linked products, publish state | Separate tables would duplicate the CRUD |
 | Rate limiting | Postgres fixed-window function `rate_limit_hit(key, limit, window)` | No Redis on Netlify. One DB call | **[VERIFY]** Netlify's built-in function rate-limit config. Use it as an extra layer if it is on the plan tier |
-| Background jobs | **pg_cron** in Supabase: expire unpaid Konnect orders (release stock), purge old rate-limit rows | Runs in the DB, no extra infrastructure | Netlify Scheduled Functions as a fallback |
+| Background jobs | **pg_cron** in Supabase: purge old rate-limit rows | Runs in the DB, no extra infrastructure | Netlify Scheduled Functions as a fallback |
 | Caching | RSC data cached with tags (`product:{id}`, `collection:{slug}`, `home`). Admin mutations call `revalidateTag` | Fast storefront, instant admin edits | **[VERIFY]** tag revalidation on Netlify (supported by the OpenNext adapter) |
 | VAT | Prices are **VAT-inclusive** (Tunisian retail norm). `store_settings.tax.vat_rate_bps` (default 1900) is used to derive the included-tax figure for reports and the GA4 `tax` field | No tax added at checkout | Assumption: confirm the VAT rate and registration with the business |
 
@@ -342,7 +360,6 @@ evo-website/
 │  │  │     ├─ promo-codes/[id]/ marketing/meta-pixel/ marketing/google-analytics/
 │  │  │     ├─ analytics/ media/ settings/ settings/{shipping,payments,store}/
 │  │  ├─ api/
-│  │  │  ├─ payments/konnect/webhook/route.ts
 │  │  │  └─ admin/promo-codes/[id]/export/route.ts   # CSV
 │  │  ├─ sitemap.ts, robots.ts, layout.tsx (lang="en"), not-found.tsx, error.tsx
 │  ├─ components/
@@ -355,7 +372,6 @@ evo-website/
 │  │  ├─ db/            # client.ts (drizzle), schema.ts (pulled), queries/*
 │  │  ├─ auth/          # supabase-server.ts, require-admin.ts
 │  │  ├─ services/      # catalog, cart-pricing, shipping, promo, orders, inventory, payments, reports, media, settings, audit
-│  │  ├─ payments/      # provider.ts (interface), cod.ts, konnect.ts
 │  │  └─ rate-limit.ts
 │  ├─ lib/
 │  │  ├─ money.ts       # millimes math + formatTND
@@ -441,7 +457,7 @@ Conventions: `id uuid pk default gen_random_uuid()`, `created_at/updated_at time
 - `orders` — `reference text unique` (e.g. `EVO-` + 8 chars from an unambiguous alphabet), `checkout_token uuid unique` (**idempotency key** generated client-side per checkout attempt), `access_token_hash text` (sha-256 of a random 32-byte token for the confirmation page), `fulfilment_status ('pending_confirmation','confirmed','processing','shipped','delivered','cancelled','returned')`, `payment_status ('unpaid','pending','paid','failed','refunded','partially_refunded')`, `payment_method ('cod','konnect')`, `customer_name`, `phone`, `phone_normalized` (indexed), `email null`, `governorate_id → governorates`, `city`, `address_line`, `delivery_notes`, `shipping_method_id`, `subtotal_millimes`, `discount_millimes`, `shipping_millimes`, `tax_included_millimes`, `total_millimes CHECK = subtotal - discount + shipping`, `refunded_millimes`, `coupon_code null`, `terms_accepted_at`, `payment_expires_at null`, `purchase_tracked_at null`, `placed_at`. Indexes: `(placed_at desc)`, `(fulfilment_status)`, `(payment_status)`, `(payment_method)`.
 - `order_items` — `order_id CASCADE`, `variant_id null SET NULL`, snapshot fields `product_id`, `product_name`, `sku`, `color_name`, `size`, `image_path`, `unit_price_millimes`, `quantity CHECK > 0`, `discount_millimes`, `line_total_millimes`.
 - `order_events` — `order_id`, `type ('status_change','payment','note','refund','system')`, `from_status`, `to_status`, `note`, `actor_id null`, `created_at`. This is the order history plus internal notes.
-- `payments` — `order_id`, `provider ('cod','konnect')`, `kind ('charge','refund')`, `status ('pending','succeeded','failed','cancelled','expired')`, `amount_millimes`, `provider_ref text`, `UNIQUE(provider, provider_ref)`, `raw jsonb` (secrets stripped), `collected_by null` (COD), `occurred_at`.
+- `payments` — `order_id`, `provider ('cod')`, `kind ('charge','refund')`, `status ('pending','succeeded','failed','cancelled','expired')`, `amount_millimes`, `provider_ref text`, `UNIQUE(provider, provider_ref)`, `raw jsonb` (secrets stripped), `collected_by null` (COD), `occurred_at`.
 - `webhook_events` — `provider`, `event_key`, `UNIQUE(provider, event_key)`, `received_at`, `processed_at`, `result`.
 
 **Promo**
@@ -555,6 +571,8 @@ Exactly as listed in the master prompt §14 (customer + admin), plus `/admin/log
 - **Admin:** list (search by code, filter active/expired/type), create/edit/duplicate/delete (delete is blocked if redemptions exist → deactivate instead), activate toggle, detail page with analytics. Analytics are total uses, unique phones, Σ discount, gross order revenue (Σ subtotal), revenue after discount (Σ total − shipping), AOV, and uses per day. **CSV export** is a route handler that streams redemptions + order refs (no addresses).
 
 ## 15. Payment architecture
+
+> **Cash on delivery only (2026-12-07).** Konnect was removed; the Konnect bullets below are history, not the plan.
 
 - **Interface** `PaymentProvider { initiate(order) → {redirectUrl?}; verify(ref) → PaymentResult }` with `cod.ts` and `konnect.ts`. The checkout shows Konnect **only if** its env vars are set **and** it is enabled in settings. COD works with zero credentials.
 - **COD:** the order is created with `payment_status='unpaid'` and `fulfilment_status='pending_confirmation'`. Stock is decremented at placement (reserved). Admin confirms the order (phone call) → ships → marks it collected (creates the payment row, sets `paid`) or cancels/refuses (stock + coupon restored).

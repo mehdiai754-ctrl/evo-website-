@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { OWNER_STATE } from "./accounts";
 
-// The dev server's in-memory data is shared by both projects and every run, so each test places its own order and uses unique codes.
+test.use({ storageState: OWNER_STATE });
+
+// Orders and promo codes are in Supabase, shared by both projects and every run: each test places its own order and uses unique codes.
 async function placeOrder(page: Page) {
   await page.goto("/products/oval-logo-tee");
   await page.getByRole("group", { name: /^Size/ }).locator("button[aria-pressed]:not([disabled])").first().click();
@@ -18,20 +21,16 @@ async function placeOrder(page: Page) {
   return (await page.getByText(/Your reference is/).textContent())!.match(/EVO-[A-Z0-9]{8}/)![0];
 }
 
-test("login screen leads to the dashboard with all report figures", async ({ page }) => {
+test("signed-in admin lands on the dashboard with all report figures", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
-  await page.goto("/admin/login");
-  await page.getByLabel("Email").fill("owner@example.com");
-  await page.getByLabel("Password").fill("anything");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   for (const label of ["Gross sales", "Discounts", "Refunds", "Net revenue", "COD collected", "COD uncollected", "Pending", "Average order"])
     await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("img", { name: "Daily sales, last 14 days" })).toBeVisible();
   for (const t of ["Recent orders", "Best sellers", "Low stock", "Promo code performance"]) await expect(page.getByRole("table", { name: new RegExp(t, "i") })).toBeVisible();
-  await expect(page.getByText("Demo mode — sample data")).toBeVisible();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.getByText("Sample data — not live yet")).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });
 
 test("manage an order: find, confirm, ship, collect COD, note, refund", async ({ page }) => {

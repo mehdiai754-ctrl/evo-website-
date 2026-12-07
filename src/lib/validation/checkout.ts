@@ -27,7 +27,7 @@ export const checkoutSchema = z.object({
   city: z.string().trim().min(2, "Enter your city.").max(80),
   addressLine: z.string().trim().min(5, "Enter your street address.").max(200),
   deliveryNotes: z.string().trim().max(500).optional(),
-  paymentMethod: z.enum(["cod", "konnect"]),
+  paymentMethod: z.literal("cod"),
   promoCode: z.string().trim().toUpperCase().max(32).optional(),
   termsAccepted: z.literal(true, { error: "You must accept the terms." }),
   lines: z.array(cartLineSchema).min(1, "Your bag is empty.").max(50),

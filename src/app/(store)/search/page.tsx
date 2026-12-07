@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Catalog } from "@/components/store/catalog";
+import { TrackEvent } from "@/components/store/consent-banner";
 import { PageTitle } from "@/components/store/page-title";
 import { SearchBox } from "@/components/store/search-box";
 import { searchQuery } from "@/lib/catalog-query";
@@ -25,6 +26,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
       <PageTitle title={q ? `“${q}”` : "Search"} eyebrow={q ? "Results for" : undefined}>
         <SearchBox key={q} defaultValue={q} />
       </PageTitle>
+      {q && <TrackEvent event={{ name: "search", searchTerm: q }} />}
       {q ? (
         <Catalog scope={{ q }} searchParams={searchParams} />
       ) : (

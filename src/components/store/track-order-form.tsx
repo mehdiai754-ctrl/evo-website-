@@ -45,7 +45,7 @@ export function TrackOrderForm() {
           <div>
             <p className="eyebrow text-muted">{order.reference} · {new Date(order.placedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · {order.city}</p>
             <h2 id="status-title" className="display mt-2 text-4xl">{LABEL[order.fulfilmentStatus]}</h2>
-            <p className="mt-1 text-sm text-muted">{order.paymentMethod === "cod" ? "Cash on delivery" : "Card"} · {PAYMENT[order.paymentStatus]}</p>
+            <p className="mt-1 text-sm text-muted">Cash on delivery · {PAYMENT[order.paymentStatus]}</p>
           </div>
           {step >= 0 && (
             <ol className="grid grid-cols-5 gap-1" aria-label="Progress">

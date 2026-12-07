@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TrackPurchase } from "@/components/store/consent-banner";
 import { OrderItems } from "@/components/store/order-items";
+import { parseConsent } from "@/lib/analytics";
 import { PageTitle } from "@/components/store/page-title";
 import { ButtonLink } from "@/components/ui/button";
 import { formatTND } from "@/lib/money";
 import { formatTnPhone } from "@/lib/phone";
-import { getOrderForConfirmation, listGovernorates } from "@/server/data";
+import { getOrderForConfirmation, getTrackingConfig, listGovernorates, type Order } from "@/server/data";
 
 export const metadata: Metadata = { title: "Order confirmed", robots: { index: false } };
 
@@ -24,9 +27,11 @@ async function Confirmation({ params, searchParams }: PageProps<"/order-confirma
   const order = typeof t === "string" ? await getOrderForConfirmation(reference, t) : null;
   if (!order) notFound();
   const governorate = (await listGovernorates()).find((g) => g.id === order.governorateId)?.name;
+  const purchase = (await canTrackPurchase()) ? purchaseEvent(order) : null;
 
   return (
     <>
+      {purchase && <TrackPurchase event={purchase} token={t as string} />}
       <PageTitle eyebrow="Thank you" title="Order placed" intro={`Your reference is ${order.reference}. Keep it to track your order.`} />
       <div className="grid gap-10 px-gutter lg:grid-cols-[1.4fr_1fr] lg:gap-16 lg:px-10">
         <section aria-labelledby="next-title" className="flex flex-col gap-6 text-sm">
@@ -48,3 +53,15 @@ async function Confirmation({ params, searchParams }: PageProps<"/order-confirma
     </>
   );
 }
+
+/** Only offer the one-time Purchase when this visitor consented to a provider that is switched on; otherwise the order stays unclaimed. */
+async function canTrackPurchase() {
+  const [consent, config] = [parseConsent((await cookies()).get("evo_consent")?.value), await getTrackingConfig()];
+  return !!consent && ((consent.analytics && !!config.ga4) || (consent.marketing && !!config.metaPixel));
+}
+
+// COD: fired at placement, labelled "order placed (COD, not collected)" (ANALYTICS_POLICY.md). Product ids only, no customer data.
+const purchaseEvent = (o: Order) => ({
+  name: "purchase" as const, eventId: o.reference, valueMillimes: o.totalMillimes, shippingMillimes: o.shippingMillimes, coupon: o.couponCode,
+  items: o.items.map((i) => ({ id: i.productId, name: i.productName, variant: `${i.colorName} / ${i.size}`, priceMillimes: i.unitPriceMillimes, quantity: i.quantity })),
+});

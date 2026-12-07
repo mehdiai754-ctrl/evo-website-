@@ -194,11 +194,10 @@ export const orders: Order[] = Array.from({ length: 40 }, (_, i) => {
   const shipping = promo?.type === "free_shipping" || subtotal - discount >= (zone.freeThresholdMillimes ?? Infinity) ? 0 : zone.rateMillimes;
   if (promo) promo.usesCount++;
   const fulfilmentStatus = i < 4 ? "pending_confirmation" : pick(STATUSES);
-  const paymentMethod = rand() < 0.75 ? "cod" : "konnect";
+  rand(); // was the card/COD draw; kept so the rest of the sample data does not shift
+  const paymentMethod = "cod";
   const paymentStatus: Order["paymentStatus"] =
-    fulfilmentStatus === "cancelled" ? (paymentMethod === "konnect" ? "refunded" : "unpaid")
-    : fulfilmentStatus === "returned" ? "refunded"
-    : paymentMethod === "konnect" || fulfilmentStatus === "delivered" ? "paid" : "unpaid";
+    fulfilmentStatus === "returned" ? "refunded" : fulfilmentStatus === "delivered" ? "paid" : "unpaid";
   const first = pick(FIRST);
   return {
     id: `o${String(i + 1).padStart(3, "0")}`,

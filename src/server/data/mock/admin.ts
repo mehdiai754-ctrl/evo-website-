@@ -13,7 +13,7 @@ const later = (iso: string, hours: number) => new Date(Date.parse(iso) + hours *
 // Seed history: paid/refunded orders get their charge (and refund); handled orders get one status event.
 const payments: Payment[] = db.orders.flatMap((o) => [
   ...(o.paymentStatus === "paid" || o.paymentStatus === "refunded"
-    ? [{ id: `pay-${o.id}`, orderId: o.id, kind: "charge" as const, amountMillimes: o.totalMillimes, note: o.paymentMethod === "cod" ? "COD collected" : "Konnect payment", at: later(o.placedAt, 48) }]
+    ? [{ id: `pay-${o.id}`, orderId: o.id, kind: "charge" as const, amountMillimes: o.totalMillimes, note: "COD collected", at: later(o.placedAt, 48) }]
     : []),
   ...(o.paymentStatus === "refunded"
     ? [{ id: `ref-${o.id}`, orderId: o.id, kind: "refund" as const, amountMillimes: o.totalMillimes, note: "Full refund", at: later(o.placedAt, 96) }]

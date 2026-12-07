@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { OWNER_STATE } from "./accounts";
 
-// F9 "Done when": every admin route exists and is navigable. In-memory data is shared across projects and runs, so names are unique per run.
+test.use({ storageState: OWNER_STATE });
+
+// A real 1×1 PNG: the upload checks magic bytes, not the file name.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
+// F9/B3 "Done when": every admin route works; saves persist in Supabase and reach the storefront. Data is shared across projects and runs, so names are unique per run.
 const ROUTES: [string, string][] = [
   ["Products", "Products"], ["Inventory", "Inventory"], ["Collections", "Collections"], ["Homepage", "Homepage"],
   ["Lookbooks", "Lookbooks & campaigns"], ["Media", "Media"], ["Analytics", "Analytics"], ["Settings", "Settings"],
@@ -13,7 +19,7 @@ test("every F9 admin route is reachable from the sidebar and settings", async ({
     await nav.getByRole("link", { name: link, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
   }
-  for (const [link, h1] of [["Store", "Store"], ["Shipping", "Shipping"], ["Payments", "Payments"], ["Meta Pixel", "Meta Pixel"], ["Google Analytics", "Google Analytics"]]) {
+  for (const [link, h1] of [["Store", "Store"], ["Shipping", "Shipping"], ["Meta Pixel", "Meta Pixel"], ["Google Analytics", "Google Analytics"]]) {
     await page.goto("/admin/settings");
     await page.getByRole("link", { name: new RegExp(`^${link} →`) }).click();
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
@@ -22,7 +28,7 @@ test("every F9 admin route is reachable from the sidebar and settings", async ({
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
   }
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });
 
 test("create a product, see it in the store, duplicate it, and find its stock in the ledger", async ({ page }) => {
@@ -43,6 +49,10 @@ test("create a product, see it in the store, duplicate it, and find its stock in
   await page.getByLabel("Stock, variant 1").fill("6");
   await page.getByRole("checkbox", { name: "Essentials" }).check();
   await page.getByLabel("SEO title (optional)").fill(`${name} | EVO`);
+  await page.locator('input[type="file"]').setInputFiles({ name: "hoodie.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByRole("img", { name: "hoodie" })).toHaveAttribute("src", /\/storage\/v1\/object\/public\/product-images\//);
+  await page.locator('input[type="file"]').setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("<svg onload=alert(1)>") });
+  await expect(page.getByText("fake.png: use JPEG, PNG, WebP or AVIF.")).toBeVisible();
   await page.getByRole("button", { name: "Create product" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
@@ -50,6 +60,7 @@ test("create a product, see it in the store, duplicate it, and find its stock in
   await page.goto(`/products/demo-hoodie-${tag}`);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(`${name} \\| EVO`));
+  await expect(page.locator("main img").first()).toHaveAttribute("src", /product-images/); // served through next/image from Storage
 
   await page.goto("/admin/products");
   await page.getByLabel("Search").fill(tag);
@@ -66,7 +77,10 @@ test("create a product, see it in the store, duplicate it, and find its stock in
 
 test("inventory adjustment is recorded and cannot go negative", async ({ page }) => {
   await page.goto("/admin/inventory?q=EVO-P01");
-  await page.getByRole("link", { name: /^Adjust EVO-P01-/ }).first().click();
+  const adjust = page.getByRole("link", { name: /^Adjust EVO-P01-/ }).first();
+  const variantId = new URL((await adjust.getAttribute("href"))!, "http://x").searchParams.get("variant")!;
+  await adjust.click();
+  await expect(page.getByLabel("Variant")).toHaveValue(variantId); // the form remounts for the chosen variant: wait before typing
   await page.getByLabel("Change (units)").fill("-100000");
   await page.getByRole("button", { name: "Record movement" }).click();
   await expect(page.getByText("Too large.")).toBeVisible();

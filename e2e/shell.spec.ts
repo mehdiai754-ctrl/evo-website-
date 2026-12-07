@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("shell: header, footer, demo label", async ({ page }) => {
+test("shell: header and footer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "EVO — home" })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
-  await expect(page.getByText("Demo — sample data").first()).toBeVisible();
 });
 
 test("consent banner remembers the choice", async ({ page }) => {
