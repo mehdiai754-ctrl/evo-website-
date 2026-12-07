@@ -154,7 +154,7 @@ export function LookbookCarousel({
       ref={rootRef}
       aria-roledescription="carousel"
       aria-label={label}
-      className="relative aspect-[4/5] w-full touch-pan-y overflow-hidden bg-[#EDEDEB] select-none md:aspect-video"
+      className="relative aspect-[4/5] w-full touch-pan-y overflow-hidden bg-white select-none md:aspect-video"
     >
       {Array.from({ length: count }, (_, i) => {
         const k = i % images.length;
