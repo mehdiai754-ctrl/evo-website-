@@ -26,7 +26,7 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Finished (date) — a milesto
 | Phase | Milestone | Status | Finished on |
 |---|---|---|---|
 | 1 | F1 — Project setup and sample-data layer | ✅ Finished | 2026-12-06 |
-| 1 | F2 — Design system and site shell | 🟡 In progress | |
+| 1 | F2 — Design system and site shell | ✅ Finished | 2026-12-08 |
 | 1 | F3 — Homepage | ✅ Finished | 2026-12-06 |
 | 1 | F4 — Shop, collections and search | ✅ Finished | 2026-12-06 |
 | 1 | F5 — Product page | ✅ Finished | 2026-12-06 |
@@ -34,7 +34,7 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Finished (date) — a milesto
 | 1 | F7 — Lookbook, editorial, info pages and SEO | ✅ Finished | 2026-12-08 |
 | 1 | F8 — Admin: shell, dashboard, orders, promo codes | ✅ Finished | 2026-12-06 |
 | 1 | F9 — Admin: catalogue, content, settings | ✅ Finished | 2026-12-06 |
-| 1 | F10 — Client demo release | 🟡 In progress | |
+| 1 | F10 — Client demo release | ✅ Finished | 2026-12-08 |
 | 2 | B1 — Database, RLS and storage | ✅ Finished | 2026-12-07 |
 | 2 | B2 — Admin authentication and authorisation | ✅ Finished | 2026-12-07 |
 | 2 | B3 — Live catalogue, content and media | ✅ Finished | 2026-12-07 |
@@ -44,7 +44,7 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Finished (date) — a milesto
 | 2 | B7 — Analytics and consent | 🟡 In progress | |
 | 2 | B8 — Hardening, tests and production launch | 🟡 In progress | |
 
-**Phase 1:** 8 / 10 finished · **Phase 2:** 5 / 7 finished (B6 dropped)
+**Phase 1:** 10 / 10 finished · **Phase 2:** 5 / 7 finished (B6 dropped)
 
 ---
 
@@ -63,13 +63,14 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Finished (date) — a milesto
 - Pure logic with tests: `lib/money.ts`, `lib/phone.ts`, `lib/validation/*`.
 - **Done when:** `npm run dev`, `npm run test` and `npm run build` all pass.
 
-### F2 — Design system and site shell · size M · depends on F1 · **Status: 🟡 In progress**
+### F2 — Design system and site shell · size M · depends on F1 · **Status: ✅ Finished (2026-12-08)**
 - Design tokens (monochrome palette, spacing, grid), font pairing, and a type specimen page for client approval.
 - UI primitives: button, inputs, select, dialog/sheet, accordion, price, badge.
 - Header with logo (supplied file, untouched), desktop and mobile navigation, announcement bar, footer, consent banner (UI only), 404 and error pages.
 - Motion principles applied: scroll reveals, drawer, `prefers-reduced-motion`.
 - **Done when:** the shell looks right at 360 px, 768 px and 1440 px, and the client signs off on the typography and colours.
 - _Progress 2026-12-06:_ shell, primitives and specimen (`/design`) built; checked at 360/768/1440 px; build, lint, unit and e2e pass. **Waiting on client sign-off** of `/design` before ✅.
+- _2026-12-08:_ client approved the typography and colours.
 
 ### F3 — Homepage · size M · depends on F2 · **Status: ✅ Finished (2026-12-06)**
 All 12 sections from the brief:
@@ -156,13 +157,14 @@ All screens use sample data.
 - **Done when:** every admin route in the brief exists and is navigable.
 - _Verified 2026-12-06:_ Playwright (desktop + mobile, against `next start`) clicks through every F9 route from the sidebar and settings index (products, new, detail, inventory, collections, lookbook, homepage, media, analytics, settings + store/shipping/payments, marketing/meta-pixel and google-analytics), then: creates a product with variant, stock, collection and SEO title → it renders in the store with that title → duplicate (zero-stock draft) → its stock shows as a ledger movement; inventory adjustment recorded and negative stock refused; homepage hero edit and hide/show show on `/` (desktop only: one shared hero row); collection created → live at its URL; lookbook created; Meta Pixel and shipping validation then save. Unit tests cover product/section/settings schemas, create/edit ledger corrections, slug/SKU clashes, sold-variant removal refused, duplicate naming, publish guard, ledger floor, cancel → `order_cancel` movement, section moves and store analytics. Full e2e suite 66 passed / 2 skipped / 2 failed — both failures are a **pre-existing** soft 404 (first request for an unknown `/products|collections|lookbook/[slug]` returns 200, later ones 404; reproduced on a pre-F9 build), not an F9 check. Build, lint, typecheck pass. Checkout and order cancel now write the stock ledger too. Uploads are browser previews only; settings are not yet read by the storefront; staff/owner split and audit deferred to B2/B3/B5 (marked `shortcut:`).
 
-### F10 — Client demo release · size S · depends on F3–F9 · **Status: 🟡 In progress**
+### F10 — Client demo release · size S · depends on F3–F9 · **Status: ✅ Finished (2026-12-08)**
 - Responsive and accessibility pass (keyboard, contrast, focus), plus English-only checks.
 - Playwright smoke tests for the customer journey and the admin journey.
 - Deploy to Netlify as a preview site.
 - Write `DEMO_GUIDE.md`: what to click, what is sample data, and what Phase 2 will add.
 - **Done when:** the client has the link, gives feedback, and approves the design. **This is the Phase 1 → Phase 2 gate.**
 - _Progress 2026-12-06:_ accessibility pass: `--color-muted` darkened `#8a8a8a` → `#6b6b6b` (was 3.4:1 on white, below AA; now 5.3:1 on paper, 4.8:1 on stone); skip link, global `:focus-visible`, native `<dialog>` focus handling, `lang="en"` confirmed; keyboard skip-link test added to `e2e/smoke.spec.ts`. `npm run smoke` runs the customer (`checkout.spec`) and admin (`admin.spec`) journeys. The F9 "soft 404" was the documented Cache Components behaviour (first hit on an unknown slug streams the 404 page + `noindex` with status 200), so the two tests now assert that, like `content.spec`. Lint, typecheck, 78 unit tests, build and full e2e (69 passed, 3 skipped, against `next start`) pass. `DEMO_GUIDE.md` written. Grey placeholders replaced by 68 free Unsplash stand-in photos in `public/stock/` (2 per product, plus hero, editorial, collections, lookbooks, About; credits in `CREDITS.json`); admin-created items without uploads still fall back to the placeholder. E2E re-run after: 69 passed, 3 skipped. Deployed (client decision: Vercel first, Netlify later) to https://evo-website-beta.vercel.app; `robots.txt` blocks all crawlers when `VERCEL` is set, `SITE_URL` falls back to the Vercel production domain. Journey tests against it: 7 passed, 2 failed — tracking a new order and admin status changes do not persist, because each serverless function has its own in-memory sample data. Decision: the client demo shows the storefront only (admin not shown), so in-memory limits are accepted; `src/proxy.ts` returns 404 for `/admin/*` when `VERCEL` is set (local admin unaffected; replaced by real auth in B2); tracking uses seeded sample orders, which work on every function (verified 6/6 live). **Still open:** Netlify move, F7's Lighthouse run, client feedback and approval.
+- _2026-12-08:_ client gave feedback and approved the design (Phase 1 → Phase 2 gate passed). F7 Lighthouse finished 2026-12-08; the Netlify move is now the B8 production deploy.
 
 Phase 1 scheduling:
 - After F2, the storefront track (**F3 → F4 → F5 → F6**, plus F7) can run **in parallel** with the admin track (**F8 → F9**).
