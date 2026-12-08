@@ -45,3 +45,6 @@ next-env.d.ts
 
 .vercel
 /e2e/.auth/
+
+# Netlify local link state
+.netlify
