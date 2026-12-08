@@ -30,13 +30,13 @@ function Hero({ eyebrow, title, image, cta }: Of<"hero">) {
       <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-70" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
       <div className="page-grid w-full pb-12 lg:pb-16">
-        <Reveal className="col-span-4 lg:col-span-12">
+        <div className="reveal-load col-span-4 lg:col-span-12">
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="display mt-4 text-[24vw] lg:text-[15rem]">{title}</h1>
           <ButtonLink href={cta.href} variant="outline" className="mt-8 border-paper text-paper hover:bg-paper hover:text-ink">
             {cta.label}
           </ButtonLink>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

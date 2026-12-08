@@ -190,7 +190,7 @@ export function CartDrawer({ className }: { className: string }) {
   return (
     <Sheet
       title="Your bag"
-      triggerLabel={`Cart, ${count} item${count === 1 ? "" : "s"}`}
+      triggerLabel={`Bag, ${count} item${count === 1 ? "" : "s"}`}
       triggerClassName={className}
       trigger={<>Bag <span className="tabular-nums">({count})</span></>}
     >

@@ -10,7 +10,7 @@ test("out-of-stock variants cannot be added to the bag", async ({ page }) => {
   await page.goto("/products/crossbody-bag");
   await expect(page.getByTestId("stock-status")).toHaveText("Sold out");
   await expect(page.getByRole("button", { name: "Sold out", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Cart, 0 items" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bag, 0 items" })).toBeVisible();
 });
 
 test("quantity is capped at stock and the bag count updates", async ({ page }) => {
@@ -22,7 +22,7 @@ test("quantity is capped at stock and the bag count updates", async ({ page }) =
   await qty.selectOption(String(max));
   await page.getByRole("button", { name: "Add to bag" }).click();
   await expect(page.getByText(/^Added to bag:/)).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`Cart, ${max} items?`) })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`Bag, ${max} items?`) })).toBeVisible();
 
   // When stock ≤ 10, the bag now holds all of it, so nothing more can be added. Survives reload.
   if (max < 10) {

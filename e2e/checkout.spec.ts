@@ -16,7 +16,7 @@ const phone = () => `2${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")
 
 test("full sample purchase: product → bag drawer → checkout with promo → confirmation → tracking", async ({ page }) => {
   await addToBag(page);
-  await page.getByRole("button", { name: "Cart, 1 item" }).click();
+  await page.getByRole("button", { name: "Bag, 1 item" }).click();
   const drawer = page.getByRole("dialog", { name: "Your bag" });
   await expect(drawer.getByText("Oval Logo Tee")).toBeVisible();
   await drawer.getByRole("link", { name: "Checkout" }).click();
@@ -37,7 +37,7 @@ test("full sample purchase: product → bag drawer → checkout with promo → c
 
   await expect(page).toHaveURL(/\/order-confirmation\/EVO-[A-Z0-9]{8}\?t=/);
   await expect(page.getByRole("heading", { level: 1, name: "Order placed" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Cart, 0 items" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bag, 0 items" })).toBeVisible();
   const reference = (await page.getByText(/Your reference is/).textContent())!.match(/EVO-[A-Z0-9]{8}/)![0];
 
   // The confirmation needs its token. (Streamed under Suspense, so the 404 page arrives with status 200.)
@@ -81,7 +81,7 @@ test("bag page: quantity, shipping estimate, invalid promo and remove", async ({
   const qty = page.getByRole("main").getByLabel(/^Quantity, Oval Logo Tee/); // the closed drawer holds the same lines
   if ((await qty.locator("option").count()) > 1) {
     await qty.selectOption("2");
-    await expect(page.getByRole("button", { name: "Cart, 2 items" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bag, 2 items" })).toBeVisible();
   }
 
   await page.getByLabel("Promo code").fill("SUMMER26");

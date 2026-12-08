@@ -102,6 +102,20 @@
 
 details > summary::-webkit-details-marker { display: none; }
 
+/* Reveal: fade-up once on load (.reveal-load) or as it scrolls in (.reveal). Browsers without
+   scroll timelines, and reduced-motion users, just see the content. */
+@keyframes reveal { from { opacity: 0; translate: 0 24px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-load { animation: reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-delay, 0) * 100%) entry calc(60% + var(--reveal-delay, 0) * 100%);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop {
     animation-duration: 0.01ms !important;
