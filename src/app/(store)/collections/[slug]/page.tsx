@@ -5,8 +5,10 @@ import { Catalog } from "@/components/store/catalog";
 import { PageTitle } from "@/components/store/page-title";
 import { getCollectionBySlug, listCollections } from "@/server/data";
 
+// Cache Components needs at least one param at build; an empty catalogue gets a placeholder that 404s.
 export async function generateStaticParams() {
-  return (await listCollections()).map((c) => ({ slug: c.slug }));
+  const params = (await listCollections()).map((c) => ({ slug: c.slug }));
+  return params.length ? params : [{ slug: "_" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/collections/[slug]">): Promise<Metadata> {

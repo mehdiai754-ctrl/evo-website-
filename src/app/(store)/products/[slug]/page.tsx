@@ -11,8 +11,10 @@ import { formatTND, MILLIMES_PER_TND } from "@/lib/money";
 import { OG_BASE, SITE_URL } from "@/lib/site";
 import { effectivePrice, getProductBySlug, listProducts, listShippingZones, type Product, type SizeGuide } from "@/server/data";
 
+// Cache Components needs at least one param at build; an empty catalogue gets a placeholder that 404s.
 export async function generateStaticParams() {
-  return (await listProducts()).map((p) => ({ slug: p.slug }));
+  const params = (await listProducts()).map((p) => ({ slug: p.slug }));
+  return params.length ? params : [{ slug: "_" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {

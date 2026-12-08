@@ -7,8 +7,10 @@ import { Reveal } from "@/components/store/reveal";
 import { OG_BASE } from "@/lib/site";
 import { getLookbookBySlug, getProductsByIds, listLookbooks } from "@/server/data";
 
+// Cache Components needs at least one param at build; an empty catalogue gets a placeholder that 404s.
 export async function generateStaticParams() {
-  return (await listLookbooks()).map((l) => ({ slug: l.slug }));
+  const params = (await listLookbooks()).map((l) => ({ slug: l.slug }));
+  return params.length ? params : [{ slug: "_" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/lookbook/[slug]">): Promise<Metadata> {
