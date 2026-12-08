@@ -70,12 +70,7 @@ sql += insert("homepage_sections", ["id", "type", "position", "visible", "conten
     return [lit(uid(s.id)), lit(s.type), i, s.visible, json(content)];
   }));
 
-// Shipping: Phase 1 has one method; rates live per zone.
-sql += insert("shipping_zones", ["id", "name", "position"], db.shippingZones.map((z, i) => [lit(uid(z.id)), lit(z.name), i]));
-sql += insert("shipping_methods", ["id", "code", "name", "position"], [[lit(uid("method:standard")), lit("standard"), lit("Standard delivery"), 0]]);
-sql += insert("shipping_rates", ["zone_id", "method_id", "rate_millimes", "free_threshold_millimes", "eta_text"],
-  db.shippingZones.map((z) => [lit(uid(z.id)), lit(uid("method:standard")), z.rateMillimes, lit(z.freeThresholdMillimes), lit(z.etaText)]));
-sql += insert("governorates", ["id", "name", "zone_id"], db.governorates.map((g) => [lit(uid(`gov:${g.id}`)), lit(g.name), lit(uid(g.zoneId))]));
+// Shipping zones/rates, governorates and the tax setting are production data: migration 20261208000100_reference_data.sql.
 
 // Settings
 const s = await getSettings();
@@ -83,7 +78,6 @@ const { announcement, ...store } = s.store;
 sql += insert("store_settings", ["key", "value"], [
   [lit("store"), json(store)],
   [lit("announcement"), json({ text: announcement, enabled: true })],
-  [lit("tax"), json({ vat_rate_bps: VAT_BPS })],
   [lit("analytics.meta"), json(s.metaPixel)],
   [lit("analytics.ga4"), json(s.ga4)],
 ]);
