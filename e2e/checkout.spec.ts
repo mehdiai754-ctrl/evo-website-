@@ -8,17 +8,16 @@ async function addToBag(page: Page, slug = "oval-logo-tee") {
   await page.goto(`/products/${slug}`);
   await page.getByRole("group", { name: /^Size/ }).locator("button[aria-pressed]:not([disabled])").first().click();
   await page.getByRole("button", { name: "Add to bag" }).click();
-  await expect(page.getByText(/^Added to bag:/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Your bag" }).getByRole("status")).toHaveText(/^Added to bag:/);
 }
 
 // A new phone each run so the first-order code is valid.
 const phone = () => `2${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
 
 test("full sample purchase: product → bag drawer → checkout with promo → confirmation → tracking", async ({ page }) => {
-  await addToBag(page);
-  await page.getByRole("button", { name: "Bag, 1 item" }).click();
+  await addToBag(page); // the drawer opens on add
   const drawer = page.getByRole("dialog", { name: "Your bag" });
-  await expect(drawer.getByText("Oval Logo Tee")).toBeVisible();
+  await expect(drawer.getByText("Oval Logo Tee", { exact: true })).toBeVisible();
   await drawer.getByRole("link", { name: "Checkout" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Checkout" })).toBeVisible();
@@ -32,7 +31,6 @@ test("full sample purchase: product → bag drawer → checkout with promo → c
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("— applied")).toBeVisible();
   await expect(page.getByText("Discount (WELCOME10)")).toBeVisible();
-  await page.getByRole("checkbox", { name: /I accept the terms/ }).check();
   await page.getByRole("button", { name: /^Place order/ }).click();
 
   await expect(page).toHaveURL(/\/order-confirmation\/EVO-[A-Z0-9]{8}\?t=/);
@@ -67,7 +65,6 @@ test("checkout shows field errors and refuses to place an invalid order", async 
   await page.getByRole("button", { name: /^Place order/ }).click();
   await expect(page.getByText("Please check the highlighted fields.")).toBeVisible();
   await expect(page.getByText("Enter your full name.")).toBeVisible();
-  await expect(page.getByText("You must accept the terms.")).toBeVisible();
   await expect(page).toHaveURL(/\/checkout$/);
 });
 

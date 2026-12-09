@@ -8,7 +8,7 @@ const inStock = () => products.flatMap((p) => p.variants).find((v) => v.active &
 const input = (variantId: string, quantity: number, over = {}) =>
   checkoutSchema.parse({
     checkoutToken: randomUUID(), customerName: "Test Buyer", phone: "22 123 456", email: "", governorateId: "tunis",
-    city: "Tunis", addressLine: "12 Rue de Rome", paymentMethod: "cod", termsAccepted: true, lines: [{ variantId, quantity }], ...over,
+    city: "Tunis", addressLine: "12 Rue de Rome", paymentMethod: "cod", lines: [{ variantId, quantity }], ...over,
   });
 
 describe("quoteCart", () => {

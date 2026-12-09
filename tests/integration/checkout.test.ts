@@ -20,7 +20,7 @@ const phones = new Set<string>();
 const phone = () => { const p = `+2169${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`; phones.add(p); return p; };
 const order = (lines: { variantId: string; quantity: number }[], o: { phone?: string; promoCode?: string } = {}) => placeOrder({
   checkoutToken: randomUUID(), customerName: "Integration Test", phone: o.phone ?? phone(), governorateId, city: "Tunis",
-  addressLine: "1 Rue de Test", paymentMethod: "cod", termsAccepted: true, lines, promoCode: o.promoCode,
+  addressLine: "1 Rue de Test", paymentMethod: "cod", lines, promoCode: o.promoCode,
 });
 const coupon = async (over: Partial<typeof t.coupons.$inferInsert>) => {
   const code = `IT${run}${couponIds.length}`;

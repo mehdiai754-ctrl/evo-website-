@@ -2,11 +2,12 @@
 // Rate limits (PLAN.md §16): orders 5 / 10 min per IP and per phone; promo codes and tracking 10 / min per IP.
 import { revalidateTag } from "next/cache";
 import { SITE_URL } from "@/lib/site";
+import { formatTND } from "@/lib/money";
 import { clientIp } from "@/server/client-ip";
 import { z } from "zod";
 import { cartLineSchema, checkoutSchema, trackOrderSchema } from "@/lib/validation/checkout";
 import {
-  claimPurchaseTracking, getOrderForConfirmation, placeOrder, quoteCart, rateLimit, STORE_TAG, trackOrder, type PlaceOrderResult, type Quote, type TrackedOrder,
+  claimPurchaseTracking, getOrderForConfirmation, listGovernorates, placeOrder, quoteCart, rateLimit, STORE_TAG, trackOrder, type PlaceOrderResult, type Quote, type TrackedOrder,
 } from "@/server/data";
 
 const quoteSchema = z.object({
@@ -46,17 +47,38 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
   if (placed.ok) {
     revalidateTag(STORE_TAG, { expire: 0 });
     const topic = process.env.NTFY_TOPIC;
-    const qty = r.data.lines.reduce((n, l) => n + l.quantity, 0);
     // Awaited, not after(): on Netlify the function froze before the after() push went out. Timeout + catch so ntfy never fails or stalls the order.
     // shortcut: a double submit of the same order pushes twice, fine for a heads-up; dedupe if it gets noisy.
-    if (topic) await fetch(`https://ntfy.sh/${topic}`, {
+    if (topic) await orderText(placed.reference, placed.token).then((body) => fetch(`https://ntfy.sh/${topic}`, {
       method: "POST",
-      body: `${placed.reference} · ${qty} item(s) · ${r.data.city}`,
+      body,
       headers: { Title: "New EVO order", Tags: "package", Click: `${SITE_URL}/admin/orders` },
       signal: AbortSignal.timeout(3000),
-    }).catch((e) => console.error("ntfy failed", e));
+    })).catch((e) => console.error("ntfy failed", e));
   }
   return placed;
+}
+
+/** The whole order as the push body: customer, address, items, totals (read back from the DB, so server prices). */
+async function orderText(reference: string, token: string) {
+  const [o, govs] = await Promise.all([getOrderForConfirmation(reference, token), listGovernorates()]);
+  if (!o) return reference;
+  return [
+    `${o.reference} · ${formatTND(o.totalMillimes)} (COD)`,
+    "",
+    o.customerName,
+    o.phone,
+    o.email,
+    `${o.addressLine}, ${o.city}, ${govs.find((g) => g.id === o.governorateId)?.name ?? o.governorateId}`,
+    o.deliveryNotes && `Notes: ${o.deliveryNotes}`,
+    "",
+    ...o.items.map((i) => `${i.quantity} × ${i.productName} (${i.colorName} / ${i.size}) · ${formatTND(i.lineTotalMillimes)}`),
+    "",
+    `Subtotal ${formatTND(o.subtotalMillimes)}`,
+    o.discountMillimes > 0 && `Discount −${formatTND(o.discountMillimes)}${o.couponCode ? ` (${o.couponCode})` : ""}`,
+    `Shipping ${formatTND(o.shippingMillimes)}`,
+    `Total ${formatTND(o.totalMillimes)}`,
+  ].filter((l) => l !== null && l !== false && l !== undefined).join("\n");
 }
 
 export async function trackOrderAction(raw: unknown): Promise<{ order: TrackedOrder } | { error: string }> {

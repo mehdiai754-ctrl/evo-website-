@@ -25,7 +25,7 @@ const phone = () => { const p = `+2169${String(Math.floor(Math.random() * 1e7)).
 async function order(quantity = 1, promoCode?: string) {
   const r = await placeOrder({
     checkoutToken: randomUUID(), customerName: "Integration Test", phone: phone(), governorateId, city: "Tunis",
-    addressLine: "1 Rue de Test", paymentMethod: "cod", termsAccepted: true, lines: [{ variantId: variant, quantity }], promoCode,
+    addressLine: "1 Rue de Test", paymentMethod: "cod", lines: [{ variantId: variant, quantity }], promoCode,
   });
   if (!r.ok) throw new Error(r.error);
   return (await listOrders({ q: r.reference }))[0];

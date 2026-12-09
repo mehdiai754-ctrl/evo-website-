@@ -21,6 +21,8 @@ test("quantity is capped at stock and the bag count updates", async ({ page }) =
   expect(max).toBeGreaterThan(0);
   await qty.selectOption(String(max));
   await page.getByRole("button", { name: "Add to bag" }).click();
+  await expect(page.getByRole("dialog", { name: "Your bag" }).getByRole("status")).toHaveText(/^Added to bag: Coach Jacket/); // bag opens on add and announces it
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/^Added to bag:/)).toBeVisible();
   await expect(page.getByRole("button", { name: new RegExp(`Bag, ${max} items?`) })).toBeVisible();
 

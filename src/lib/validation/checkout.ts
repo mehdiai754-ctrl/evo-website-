@@ -29,7 +29,6 @@ export const checkoutSchema = z.object({
   deliveryNotes: z.string().trim().max(500).optional(),
   paymentMethod: z.literal("cod"),
   promoCode: z.string().trim().toUpperCase().max(32).optional(),
-  termsAccepted: z.literal(true, { error: "You must accept the terms." }),
   lines: z.array(cartLineSchema).min(1, "Your bag is empty.").max(50),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

@@ -26,3 +26,6 @@ export function addLine(lines: CartLine[], line: CartLine): CartLine[] | null {
 }
 
 export const cart = localStore<CartLine>("evo.cart");
+
+/** Window event that opens the bag drawer; a CustomEvent<string> detail is announced inside it. */
+export const CART_OPEN = "cart:open";

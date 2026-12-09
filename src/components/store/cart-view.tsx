@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { quoteAction } from "@/app/(store)/checkout/actions";
-import { cart, type CartLine } from "@/lib/cart";
+import { cart, CART_OPEN, type CartLine } from "@/lib/cart";
 import { localStore } from "@/lib/local-store";
 import { formatTND, sum } from "@/lib/money";
 import type { Governorate, Quote } from "@/server/data/types";
@@ -190,6 +190,7 @@ export function CartDrawer({ className }: { className: string }) {
   return (
     <Sheet
       title="Your bag"
+      openOn={CART_OPEN}
       triggerLabel={`Bag, ${count} item${count === 1 ? "" : "s"}`}
       triggerClassName={className}
       trigger={<>Bag <span className="tabular-nums">({count})</span></>}

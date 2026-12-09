@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import type { Product } from "@/server/data/types";
 import { track } from "@/lib/analytics";
-import { addLine, cart } from "@/lib/cart";
+import { addLine, cart, CART_OPEN } from "@/lib/cart";
 import { localStore } from "@/lib/local-store";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -100,7 +100,9 @@ export function ProductDetail({ product, sizeGuide, children }: { product: Produ
     cart.write(next);
     track({ name: "add_to_cart", items: [{ id: product.id, name: product.name, variant: `${variant.colorName} / ${variant.size}`, category: product.category, priceMillimes: product.salePriceMillimes ?? product.priceMillimes, quantity }] });
     setQuantity(1);
-    setMessage(`Added to bag: ${product.name}, ${variant.colorName}, ${variant.size}.`);
+    const added = `Added to bag: ${product.name}, ${variant.colorName}, ${variant.size}.`;
+    setMessage(added);
+    window.dispatchEvent(new CustomEvent(CART_OPEN, { detail: added }));
   }
 
   return (

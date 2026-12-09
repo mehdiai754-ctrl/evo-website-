@@ -28,7 +28,7 @@ const movements = async (variantId: string) =>
     .where(eq(t.inventoryMovements.variantId, variantId)).orderBy(t.inventoryMovements.createdAt);
 const order = (variantId: string, quantity: number, checkoutToken = randomUUID()) => placeOrder({
   checkoutToken, customerName: "Integration Test", phone: "+21698765432", governorateId, city: "Tunis", addressLine: "1 Rue de Test",
-  paymentMethod: "cod", termsAccepted: true, lines: [{ variantId, quantity }],
+  paymentMethod: "cod", lines: [{ variantId, quantity }],
 });
 
 beforeAll(async () => {

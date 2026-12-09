@@ -43,7 +43,7 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
       checkoutToken: checkoutToken.current,
       customerName: text("customerName"), phone: text("phone"), email: text("email"), governorateId,
       city: text("city"), addressLine: text("addressLine"), deliveryNotes: text("deliveryNotes"),
-      paymentMethod: "cod", promoCode: promoCode || undefined, termsAccepted: f.get("terms") === "on",
+      paymentMethod: "cod", promoCode: promoCode || undefined,
       lines: cart.read().map(({ variantId, quantity }) => ({ variantId, quantity })),
     });
     if (res.ok) {
@@ -113,13 +113,9 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
           {errors.paymentMethod && <p className="text-sm text-accent">{errors.paymentMethod}</p>}
         </fieldset>
 
-        <div className="flex flex-col gap-2">
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" name="terms" required aria-invalid={!!errors.termsAccepted || undefined} aria-describedby={errors.termsAccepted ? "terms-error" : undefined} className="mt-1 size-4 accent-ink" />
-            <span>I accept the <Link href="/policies/terms" className="underline underline-offset-4">terms of sale</Link> and the <Link href="/policies/returns" className="underline underline-offset-4">returns policy</Link>.</span>
-          </label>
-          {errors.termsAccepted && <p id="terms-error" className="text-sm text-accent">{errors.termsAccepted}</p>}
-        </div>
+        <p className="text-sm text-muted">
+          By placing your order you accept the <Link href="/policies/terms" className="underline underline-offset-4">terms of sale</Link> and the <Link href="/policies/returns" className="underline underline-offset-4">returns policy</Link>.
+        </p>
 
         {formError && <p role="alert" tabIndex={-1} className="border border-accent px-4 py-3 text-sm text-accent">{formError}</p>}
         <Button type="submit" disabled={pending || !quote}>

@@ -8,14 +8,13 @@ async function placeOrder(page: Page) {
   await page.goto("/products/oval-logo-tee");
   await page.getByRole("group", { name: /^Size/ }).locator("button[aria-pressed]:not([disabled])").first().click();
   await page.getByRole("button", { name: "Add to bag" }).click();
-  await expect(page.getByText(/^Added to bag:/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Your bag" }).getByRole("status")).toHaveText(/^Added to bag:/);
   await page.goto("/checkout");
   await page.getByLabel("Full name").fill("Admin Walkthrough");
   await page.getByLabel("Phone").fill(`9${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`);
   await page.getByLabel("Governorate").selectOption({ label: "Tunis" });
   await page.getByLabel("City").fill("Tunis");
   await page.getByLabel("Address", { exact: true }).fill("3 Rue de Marseille");
-  await page.getByRole("checkbox", { name: /I accept the terms/ }).check();
   await page.getByRole("button", { name: /^Place order/ }).click();
   await expect(page).toHaveURL(/\/order-confirmation\//);
   return (await page.getByText(/Your reference is/).textContent())!.match(/EVO-[A-Z0-9]{8}/)![0];

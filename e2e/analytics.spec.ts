@@ -43,7 +43,8 @@ test("no tracker before consent; after consent the funnel is tracked and Purchas
   await page.goto("/products/oval-logo-tee");
   await page.getByRole("group", { name: /^Size/ }).locator("button[aria-pressed]:not([disabled])").first().click();
   await page.getByRole("button", { name: "Add to bag" }).click();
-  await expect(page.getByText(/^Added to bag:/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Your bag" }).getByRole("status")).toHaveText(/^Added to bag:/);
+  await page.keyboard.press("Escape"); // close the bag drawer that opened on add
   expect(hits).toEqual([]);
   expect(await events(page)).toEqual({ ga4: [], meta: [] });
 
@@ -59,7 +60,6 @@ test("no tracker before consent; after consent the funnel is tracked and Purchas
   await page.getByLabel("Governorate").selectOption({ label: "Tunis" });
   await page.getByLabel("City").fill("Tunis");
   await page.getByLabel("Address", { exact: true }).fill("1 Rue de Test");
-  await page.getByRole("checkbox", { name: /I accept the terms/ }).check();
   await page.getByRole("button", { name: /^Place order/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Order placed" })).toBeVisible();
 

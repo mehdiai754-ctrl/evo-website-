@@ -9,7 +9,6 @@ const valid = {
   city: "La Marsa",
   addressLine: "12 Rue de Carthage",
   paymentMethod: "cod",
-  termsAccepted: true,
   lines: [{ variantId: "p01-black-m", quantity: 1 }],
 };
 
@@ -18,11 +17,11 @@ describe("checkoutSchema", () => {
     const r = checkoutSchema.parse(valid);
     expect(r.phone).toBe("+21622123456");
   });
-  it("rejects a bad phone, missing terms and an empty bag", () => {
-    const r = checkoutSchema.safeParse({ ...valid, phone: "123", termsAccepted: false, lines: [] });
+  it("rejects a bad phone and an empty bag", () => {
+    const r = checkoutSchema.safeParse({ ...valid, phone: "123", lines: [] });
     expect(r.success).toBe(false);
     const paths = r.error!.issues.map((i) => i.path[0]);
-    expect(paths).toEqual(expect.arrayContaining(["phone", "termsAccepted", "lines"]));
+    expect(paths).toEqual(expect.arrayContaining(["phone", "lines"]));
   });
   it("caps delivery notes at 500 chars", () => {
     expect(checkoutSchema.safeParse({ ...valid, deliveryNotes: "x".repeat(501) }).success).toBe(false);
