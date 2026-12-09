@@ -1,7 +1,6 @@
 "use server";
 // Rate limits (PLAN.md §16): orders 5 / 10 min per IP and per phone; promo codes and tracking 10 / min per IP.
 import { revalidateTag } from "next/cache";
-import { after } from "next/server";
 import { SITE_URL } from "@/lib/site";
 import { clientIp } from "@/server/client-ip";
 import { z } from "zod";
@@ -48,13 +47,14 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
     revalidateTag(STORE_TAG, { expire: 0 });
     const topic = process.env.NTFY_TOPIC;
     const qty = r.data.lines.reduce((n, l) => n + l.quantity, 0);
-    // after(): the customer never waits on ntfy, and a failed push never fails the order.
+    // Awaited, not after(): on Netlify the function froze before the after() push went out. Timeout + catch so ntfy never fails or stalls the order.
     // shortcut: a double submit of the same order pushes twice, fine for a heads-up; dedupe if it gets noisy.
-    if (topic) after(() => fetch(`https://ntfy.sh/${topic}`, {
+    if (topic) await fetch(`https://ntfy.sh/${topic}`, {
       method: "POST",
       body: `${placed.reference} · ${qty} item(s) · ${r.data.city}`,
       headers: { Title: "New EVO order", Tags: "package", Click: `${SITE_URL}/admin/orders` },
-    }).catch((e) => console.error("ntfy failed", e)));
+      signal: AbortSignal.timeout(3000),
+    }).catch((e) => console.error("ntfy failed", e));
   }
   return placed;
 }
