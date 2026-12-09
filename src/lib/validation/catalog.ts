@@ -24,6 +24,8 @@ export const variantSchema = z.object({
   size: text(20, "Size required."),
   stockOnHand: z.coerce.number().int("Stock must be a whole number.").min(0, "Stock cannot be negative.").max(100_000),
   lowStockThreshold: z.coerce.number().int().min(0).max(1000),
+  /** Stock when the form was opened: only the admin's change is applied, so sales since then are not undone. */
+  stockLoaded: z.number().int().min(0).max(100_000).optional(),
   active: z.boolean(),
 });
 
@@ -89,7 +91,15 @@ export type LookbookInput = z.output<typeof lookbookFormSchema>;
 const href = z.string().trim().regex(/^\/[^\s]*$/, "A site path starting with /.").max(200);
 /** Editable text of each homepage section type (layout data such as product ids stays as is). */
 export const sectionContentSchemas = {
-  hero: z.object({ eyebrow: z.string().trim().max(60), title: text(80), ctaLabel: text(40), ctaHref: href }),
+  hero: z.object({
+    eyebrow: z.string().trim().max(60), title: text(80), ctaLabel: text(40), ctaHref: href,
+    image: z.string().refine(isMediaSrc, "Upload an image."),
+    video: optional(z.string().refine((v) => isMediaSrc(v) && /\.(mp4|webm)$/.test(v), "Upload an MP4 or WebM video.")),
+    // datetime-local has no zone: read it as Tunis time (UTC+1 all year, no DST).
+    countdownEnd: optional(z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a date and time.")),
+    countdownVisible: checkbox,
+  }).refine((h) => !h.countdownVisible || h.countdownEnd, { message: "Set an end date to show the countdown.", path: ["countdownEnd"] })
+    .transform(({ countdownEnd, countdownVisible, ...h }) => ({ ...h, countdown: countdownEnd ? { endsAt: `${countdownEnd}:00+01:00`, visible: countdownVisible } : null })),
   featured_collections: z.object({ title: text(80) }),
   product_rail: z.object({ title: text(80), limit: z.coerce.number().int().min(1).max(12) }),
   editorial: z.object({ title: text(80), body: text(600), href }),

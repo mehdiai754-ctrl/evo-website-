@@ -12,13 +12,15 @@ import { isUuid, readCollections, readLookbooks, readProducts, readSections } fr
 const MAX_BYTES = 10 * 1024 * 1024;
 const storage = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }).storage;
 
-/** The file's real type from its first bytes; the browser's claimed type and name are not trusted. SVG is never accepted (it can carry scripts). */
-export function sniffImage(b: Uint8Array): { mime: string; ext: string } | null {
+/** The file's real type from its first bytes; the browser's claimed type and name are not trusted. SVG is never accepted (it can carry scripts). Videos (hero) are MP4 or WebM. */
+export function sniffMedia(b: Uint8Array): { mime: string; ext: string } | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
   if (b[0] === 0x89 && ascii(1, 4) === "PNG") return { mime: "image/png", ext: "png" };
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { mime: "image/webp", ext: "webp" };
   if (ascii(4, 8) === "ftyp" && ["avif", "avis"].includes(ascii(8, 12))) return { mime: "image/avif", ext: "avif" };
+  if (ascii(4, 8) === "ftyp" && ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "dash"].includes(ascii(8, 12))) return { mime: "video/mp4", ext: "mp4" };
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { mime: "video/webm", ext: "webm" };
   return null;
 }
 
@@ -26,10 +28,12 @@ type Uploaded = { ok: true; id: string; src: string } | { ok: false; error: stri
 
 async function put(file: File, bucket: MediaBucket): Promise<{ ok: true; key: string; mime: string } | { ok: false; error: string }> {
   if (!MEDIA_BUCKETS.includes(bucket)) return { ok: false, error: "Unknown folder." };
-  if (file.size === 0 || file.size > MAX_BYTES) return { ok: false, error: `${file.name}: images must be under 10 MB.` };
+  // shortcut: videos share the 10 MB Server Action cap; for longer clips upload straight to Storage with a signed URL.
+  if (file.size === 0 || file.size > MAX_BYTES) return { ok: false, error: `${file.name}: files must be under 10 MB.` };
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = sniffImage(bytes);
-  if (!kind) return { ok: false, error: `${file.name}: use JPEG, PNG, WebP or AVIF.` };
+  const kind = sniffMedia(bytes);
+  if (!kind) return { ok: false, error: `${file.name}: use JPEG, PNG, WebP or AVIF (MP4 or WebM for video).` };
+  if (kind.mime.startsWith("video/") && bucket !== "campaign-images") return { ok: false, error: `${file.name}: videos go in the Campaigns folder.` };
   // A new key on every upload: URLs never change content, so browser and image caches stay correct.
   const key = `${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${kind.ext}`;
   const { error } = await storage().from(bucket).upload(key, bytes, { contentType: kind.mime, cacheControl: "31536000", upsert: false });
@@ -87,7 +91,7 @@ export async function deleteMedia(id: string, actorId: string): Promise<{ ok: tr
   return { ok: true };
 }
 
-export type MediaItem = { src: string; uses: number; where: string[]; asset: { id: string; bucket: string; sizeBytes: number } | null };
+export type MediaItem = { src: string; uses: number; where: string[]; asset: { id: string; bucket: string; sizeBytes: number; mime: string } | null };
 
 /** Uploaded assets (newest first) and every other image the catalogue and content reference, with where each is used. */
 export async function listMedia(): Promise<MediaItem[]> {
@@ -100,8 +104,11 @@ export async function listMedia(): Promise<MediaItem[]> {
   for (const p of products) for (const i of p.images) add(i.src, `Product: ${p.name}`);
   for (const c of collections) add(c.image, `Collection: ${c.name}`);
   for (const l of lookbooks) { add(l.cover, `Lookbook cover: ${l.title}`); for (const i of l.images) add(i.src, `Lookbook: ${l.title}`); }
-  for (const s of sections) if ("image" in s.content) add(s.content.image, `Homepage: ${s.type}`);
+  for (const s of sections) {
+    if ("image" in s.content) add(s.content.image, `Homepage: ${s.type}`);
+    if (s.type === "hero" && s.content.video) add(s.content.video, "Homepage: hero video");
+  }
   for (const src of ["/brand/evo-logo-cropped.jpeg", "/brand/evo-logo-original.jpeg"]) add(src, "Brand");
-  const assetBySrc = new Map(assets.map((a) => [mediaUrl(`${a.bucket}/${a.path}`), { id: a.id, bucket: a.bucket, sizeBytes: a.sizeBytes }]));
+  const assetBySrc = new Map(assets.map((a) => [mediaUrl(`${a.bucket}/${a.path}`), { id: a.id, bucket: a.bucket, sizeBytes: a.sizeBytes, mime: a.mime }]));
   return [...uses.entries()].map(([src, where]) => ({ src, uses: where.length, where: [...new Set(where)], asset: assetBySrc.get(src) ?? null }));
 }

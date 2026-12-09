@@ -22,6 +22,7 @@ describe("money", () => {
   });
   it("derives VAT included in a 19% inclusive price", () => {
     expect(includedTax(119_000, 1900)).toBe(19_000);
+    for (const bad of [-5000, -10000, 1.5, 10001, "1900" as unknown as number]) expect(() => includedTax(119_000, bad)).toThrow();
   });
   it("sums", () => expect(sum([1, 2, 3])).toBe(6));
 });

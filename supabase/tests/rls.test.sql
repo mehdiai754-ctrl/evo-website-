@@ -1,7 +1,7 @@
 -- RLS suite (PLAN.md §9). Run: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 -- ── Structure ──────────────────────────────────────────────────────────
 select is_empty(
@@ -63,6 +63,8 @@ update public.store_settings set value = '{"by":"staff"}' where key = 'analytics
 select isnt((select value from public.store_settings where key = 'analytics.meta'), '{"by":"staff"}'::jsonb, 'staff cannot edit owner-only analytics settings');
 update public.store_settings set value = '{"by":"staff"}' where key = 'store';
 select is((select value from public.store_settings where key = 'store'), '{"by":"staff"}'::jsonb, 'staff can edit store settings');
+update public.store_settings set value = '{"vat_rate_bps":-5000}' where key = 'tax';
+select is((select value->>'vat_rate_bps' from public.store_settings where key = 'tax'), '1900', 'staff cannot edit tax settings');
 
 -- ── owner ──────────────────────────────────────────────────────────────
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';

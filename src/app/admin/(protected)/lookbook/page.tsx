@@ -6,6 +6,7 @@ import { AdminHeader, DataTable, shortDate } from "@/components/admin/ui";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { listAdminLookbooks } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Lookbooks & campaigns" };
 
@@ -23,6 +24,7 @@ export default function LookbooksPage() {
 }
 
 async function List() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   return (
     <DataTable

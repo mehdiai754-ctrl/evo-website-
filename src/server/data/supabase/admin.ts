@@ -96,7 +96,7 @@ export async function saveProduct(id: string | null, input: ProductInput, actorI
       const variantId = mine
         ? (await tx.update(t.productVariants).set(cols).where(eq(t.productVariants.id, mine.id)).returning({ id: t.productVariants.id }))[0].id
         : (await tx.insert(t.productVariants).values({ ...cols, productId, stockOnHand: 0 }).returning({ id: t.productVariants.id }))[0].id;
-      const moved = await moveStock(tx, { variantId, delta: v.stockOnHand - (mine?.stockOnHand ?? 0), reason: mine ? "correction" : "restock", note: "Product form", actorId });
+      const moved = await moveStock(tx, { variantId, delta: v.stockOnHand - (mine ? v.stockLoaded ?? mine.stockOnHand : 0), reason: mine ? "correction" : "restock", note: "Product form", actorId });
       if (!moved.ok) fail({ ok: false, error: moved.error, field: "variants" });
     }
 

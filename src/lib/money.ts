@@ -30,6 +30,8 @@ export function applyBps(m: Millimes, bps: number): Millimes {
 /** VAT already included in a VAT-inclusive price: m − m / (1 + rate). */
 export function includedTax(m: Millimes, vatBps: number): Millimes {
   assertMillimes(m);
+  // The rate comes from the tax setting (database JSON): fail closed rather than record a negative or NaN VAT.
+  if (!Number.isInteger(vatBps) || vatBps < 0 || vatBps > 10000) throw new RangeError(`Invalid VAT rate: ${vatBps}`);
   return m - Math.round((m * 10000) / (10000 + vatBps));
 }
 

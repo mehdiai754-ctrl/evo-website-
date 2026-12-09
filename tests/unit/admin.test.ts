@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
 import { tnd } from "@/lib/money";
-import { promoFormSchema } from "@/lib/validation/promo";
+import { promoFormSchema, tunisLocal } from "@/lib/validation/promo";
 import {
   applyOrderAction, createPromoCode, duplicatePromoCode, getDashboardReport, getOrderById, listOrderEvents, listPayments, updatePromoCode,
 } from "@/server/data/mock";
@@ -100,8 +100,13 @@ describe("promo admin", () => {
   it("converts units and validates", () => {
     expect(promoFormSchema.parse(form())).toMatchObject({
       code: "LAUNCH15", value: 1500, minSubtotalMillimes: tnd(50), maxDiscountMillimes: tnd(30), usageLimit: null, perCustomerLimit: 1,
-      endsAt: null, startsAt: "2026-12-01T00:00:00.000Z", active: true,
+      endsAt: null, startsAt: "2026-11-30T23:00:00.000Z", active: true, // a bare date is midnight in Tunis
     });
+    // Exact Tunis times round-trip through the form; a window of a few hours is allowed.
+    const timed = promoFormSchema.parse(form({ startsAt: "2026-12-24T18:00", endsAt: "2026-12-24T21:30" }));
+    expect(timed).toMatchObject({ startsAt: "2026-12-24T17:00:00.000Z", endsAt: "2026-12-24T20:30:00.000Z" });
+    expect(tunisLocal(timed.endsAt!)).toBe("2026-12-24T21:30");
+    expect(promoFormSchema.safeParse(form({ startsAt: "2026-12-24T18:00", endsAt: "2026-12-24T18:00" })).success).toBe(false);
     expect(promoFormSchema.parse(form({ type: "fixed", value: "20", active: undefined }))).toMatchObject({ value: tnd(20), maxDiscountMillimes: null, active: false });
     expect(promoFormSchema.safeParse(form({ value: "120" })).success).toBe(false);
     expect(promoFormSchema.safeParse(form({ endsAt: "2026-11-01" })).success).toBe(false);

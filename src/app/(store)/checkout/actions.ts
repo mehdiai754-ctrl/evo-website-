@@ -1,9 +1,10 @@
 "use server";
 // Rate limits (PLAN.md §16): orders 5 / 10 min per IP and per phone; promo codes and tracking 10 / min per IP.
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { SITE_URL } from "@/lib/site";
 import { clientIp } from "@/server/client-ip";
 import { z } from "zod";
-import { normalizeTnPhone } from "@/lib/phone";
 import { cartLineSchema, checkoutSchema, trackOrderSchema } from "@/lib/validation/checkout";
 import {
   claimPurchaseTracking, getOrderForConfirmation, placeOrder, quoteCart, rateLimit, STORE_TAG, trackOrder, type PlaceOrderResult, type Quote, type TrackedOrder,
@@ -13,7 +14,6 @@ const quoteSchema = z.object({
   lines: z.array(cartLineSchema).max(50),
   governorateId: z.string().max(40).optional(),
   promoCode: z.string().trim().toUpperCase().max(32).optional(),
-  phone: z.string().max(30).optional(),
 });
 
 const SLOW_DOWN = "Too many attempts. Please wait a minute and try again.";
@@ -21,13 +21,13 @@ const SLOW_DOWN = "Too many attempts. Please wait a minute and try again.";
 export async function quoteAction(raw: unknown): Promise<Quote | null> {
   const r = quoteSchema.safeParse(raw);
   if (!r.success) return null;
-  const { phone, ...rest } = r.data;
+  const input = r.data;
   // Only quotes carrying a code count, so changing quantities or governorate is never limited.
-  if (rest.promoCode && !(await rateLimit(`promo:${await clientIp()}`, 10, 60))) {
-    const q = await quoteCart({ ...rest, promoCode: undefined });
-    return { ...q, promo: { code: rest.promoCode, ok: false, message: SLOW_DOWN } };
+  if (input.promoCode && !(await rateLimit(`promo:${await clientIp()}`, 10, 60))) {
+    const q = await quoteCart({ ...input, promoCode: undefined });
+    return { ...q, promo: { code: input.promoCode, ok: false, message: SLOW_DOWN } };
   }
-  return quoteCart({ ...rest, phone: (phone && normalizeTnPhone(phone)) || undefined });
+  return quoteCart(input);
 }
 
 export type CheckoutResult = PlaceOrderResult | { ok: false; error: string; fieldErrors: Record<string, string> };
@@ -44,7 +44,18 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
   if (!byIp || !byPhone) return { ok: false, error: SLOW_DOWN };
   const placed = await placeOrder(r.data);
   // Expire now (stock badges, best sellers). Not "max": stale-while-revalidate let reads right after an admin save serve the pre-save store.
-  if (placed.ok) revalidateTag(STORE_TAG, { expire: 0 });
+  if (placed.ok) {
+    revalidateTag(STORE_TAG, { expire: 0 });
+    const topic = process.env.NTFY_TOPIC;
+    const qty = r.data.lines.reduce((n, l) => n + l.quantity, 0);
+    // after(): the customer never waits on ntfy, and a failed push never fails the order.
+    // shortcut: a double submit of the same order pushes twice, fine for a heads-up; dedupe if it gets noisy.
+    if (topic) after(() => fetch(`https://ntfy.sh/${topic}`, {
+      method: "POST",
+      body: `${placed.reference} · ${qty} item(s) · ${r.data.city}`,
+      headers: { Title: "New EVO order", Tags: "package", Click: `${SITE_URL}/admin/orders` },
+    }).catch((e) => console.error("ntfy failed", e)));
+  }
   return placed;
 }
 

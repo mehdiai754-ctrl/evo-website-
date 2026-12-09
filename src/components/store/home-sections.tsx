@@ -5,6 +5,7 @@ import {
   getCollectionBySlug, getLookbookBySlug, getProductsByIds, listBestSellers, listProducts, type HomepageSection,
 } from "@/server/data";
 import { ButtonLink } from "@/components/ui/button";
+import { Countdown } from "./countdown";
 import { LookbookCarousel } from "./lookbook-carousel";
 import { ProductCard } from "./product-card";
 import { Reveal } from "./reveal";
@@ -24,15 +25,18 @@ function SectionHead({ title, href, linkLabel = "View all" }: { title: string; h
   );
 }
 
-function Hero({ eyebrow, title, image, cta }: Of<"hero">) {
+function Hero({ eyebrow, title, image, video, countdown, cta }: Of<"hero">) {
   return (
     <section className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-ink text-paper lg:min-h-[92svh]">
       <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-70" />
+      {/* The image stays underneath: it shows while the video loads and for reduced-motion users. */}
+      {video && <video src={video} poster={image} autoPlay muted loop playsInline aria-hidden className="absolute inset-0 -z-10 size-full object-cover opacity-70 motion-reduce:hidden" />}
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
       <div className="page-grid w-full pb-12 lg:pb-16">
         <div className="reveal-load col-span-4 lg:col-span-12">
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="display mt-4 text-[24vw] lg:text-[15rem]">{title}</h1>
+          {countdown?.visible && <div className="mt-6"><Countdown endsAt={countdown.endsAt} /></div>}
           <ButtonLink href={cta.href} variant="outline" className="mt-8 border-paper text-paper hover:bg-paper hover:text-ink">
             {cta.label}
           </ButtonLink>

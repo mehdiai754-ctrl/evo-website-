@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TrackPurchase } from "@/components/store/consent-banner";
 import { OrderItems } from "@/components/store/order-items";
-import { parseConsent } from "@/lib/analytics";
+import { ORDER_TOKEN_COOKIE, parseConsent } from "@/lib/analytics";
 import { PageTitle } from "@/components/store/page-title";
 import { ButtonLink } from "@/components/ui/button";
 import { formatTND } from "@/lib/money";
@@ -23,7 +23,8 @@ export default function OrderConfirmationPage(props: PageProps<"/order-confirmat
 
 async function Confirmation({ params, searchParams }: PageProps<"/order-confirmation/[reference]">) {
   const { reference } = await params;
-  const { t } = await searchParams;
+  // Analytics moves the token from the URL into a cookie for this page (lib/analytics.ts hideOrderToken).
+  const t = (await searchParams).t ?? (await cookies()).get(ORDER_TOKEN_COOKIE)?.value;
   const order = typeof t === "string" ? await getOrderForConfirmation(reference, t) : null;
   if (!order) notFound();
   const governorate = (await listGovernorates()).find((g) => g.id === order.governorateId)?.name;

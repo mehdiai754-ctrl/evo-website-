@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { adjustStock, getAdminProduct, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
 import { placeOrder, quoteCart } from "@/server/data/supabase/checkout";
-import { sniffImage } from "@/server/data/supabase/media";
+import { sniffMedia } from "@/server/data/supabase/media";
 import { readGovernorates, readProducts } from "@/server/data/supabase/read";
 import { productFormSchema } from "@/lib/validation/catalog";
 
@@ -71,6 +71,15 @@ describe("admin catalogue writes", () => {
     expect(await movements(p.variants[0].id)).toEqual([{ delta: 5, reason: "restock" }, { delta: -3, reason: "correction" }, { delta: 4, reason: "restock" }]);
   });
 
+  it("a form opened before a stock change applies only the admin's edit", async () => {
+    const p = (await getAdminProduct(productId))!; // stock 6, as the form loads it
+    expect(await adjustStock({ variantId: p.variants[0].id, delta: -2, reason: "adjustment", note: "sold meanwhile" }, actor)).toEqual({ ok: true, stockAfter: 4 });
+    const variants = p.variants.map((v, i) => ({ ...v, stockLoaded: v.stockOnHand, stockOnHand: i === 0 ? 7 : v.stockOnHand }));
+    expect(await saveProduct(productId, form({ status: "published", variants: JSON.stringify(variants) }), actor)).toMatchObject({ ok: true });
+    expect((await getAdminProduct(productId))!.variants[0].stockOnHand).toBe(5); // 4 + the admin's +1, not the stale 7
+    await adjustStock({ variantId: p.variants[0].id, delta: 1, reason: "restock", note: "" }, actor); // back to 6 for the checkout tests
+  });
+
   it("rejects a slug or SKU used by another product", async () => {
     expect(await saveProduct(null, form({ slug: "oval-logo-tee" }), actor)).toMatchObject({ ok: false, field: "slug" });
     const clash = await saveProduct(null, form({ slug: `other-${run}`, variants: JSON.stringify([{ sku: `IT-${run}-S`, colorName: "Red", colorHex: "#FF0000", size: "S", stockOnHand: 0, lowStockThreshold: 1, active: true }]) }), actor);
@@ -79,7 +88,7 @@ describe("admin catalogue writes", () => {
 
   it("writes an audit log for every save", async () => {
     const logs = await db.select({ action: t.auditLogs.action }).from(t.auditLogs).where(eq(t.auditLogs.entityId, productId));
-    expect(logs.map((l) => l.action).sort()).toEqual(["product.create", "product.status", "product.update"]);
+    expect(logs.map((l) => l.action).sort()).toEqual(["product.create", "product.status", "product.update", "product.update"]);
   });
 });
 
@@ -118,9 +127,12 @@ it("ledger explains every unit on hand, for every variant", async () => {
 });
 
 it("sniffs image types from bytes, never SVG or text", () => {
-  expect(sniffImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.mime).toBe("image/jpeg");
-  expect(sniffImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))?.mime).toBe("image/png");
-  expect(sniffImage(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "))?.mime).toBe("image/webp");
-  expect(sniffImage(new TextEncoder().encode("\0\0\0\x1cftypavif"))?.mime).toBe("image/avif");
-  expect(sniffImage(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+  expect(sniffMedia(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.mime).toBe("image/jpeg");
+  expect(sniffMedia(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))?.mime).toBe("image/png");
+  expect(sniffMedia(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "))?.mime).toBe("image/webp");
+  expect(sniffMedia(new TextEncoder().encode("\0\0\0\x1cftypavif"))?.mime).toBe("image/avif");
+  expect(sniffMedia(new TextEncoder().encode("\0\0\0\x20ftypisom"))?.mime).toBe("video/mp4");
+  expect(sniffMedia(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))?.mime).toBe("video/webm");
+  expect(sniffMedia(new TextEncoder().encode("\0\0\0\x18ftypheic"))).toBeNull();
+  expect(sniffMedia(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
 });

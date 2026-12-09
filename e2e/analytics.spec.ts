@@ -68,6 +68,7 @@ test("no tracker before consent; after consent the funnel is tracked and Purchas
   const reference = page.url().match(/EVO-[A-Z0-9]{8}/)![0];
   expect(purchase?.[3]).toEqual({ eventID: reference });
   expect(JSON.stringify(purchase)).not.toMatch(/Amira|Rue de Test/); // no customer data
+  expect(page.url()).not.toContain("t="); // the order token left the address bar before any provider read it
 
   const url = page.url();
   await page.reload();
@@ -78,7 +79,7 @@ test("no tracker before consent; after consent the funnel is tracked and Purchas
 
   // A fresh browser session (no sessionStorage guard) with the link: the server-side claim alone stops it.
   const other = await page.context().browser()!.newPage();
-  await other.context().addCookies((await page.context().cookies()).filter((c) => c.name === "evo_consent"));
+  await other.context().addCookies((await page.context().cookies()).filter((c) => c.name === "evo_consent" || c.name === "evo_order_token"));
   await other.route(TRACKERS, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await other.goto(url);
   await expect(other.getByRole("heading", { level: 1, name: "Order placed" })).toBeVisible();

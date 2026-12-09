@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { AdminHeader } from "@/components/admin/ui";
+import { requireAdmin } from "@/server/auth/require-admin";
 import { getSettings, type StoreSettings } from "@/server/data";
 
 /** Header + back link + a body that reads settings per request. */
@@ -21,6 +21,6 @@ export function SettingsPage({ eyebrow, title, back, intro, body }: {
 }
 
 async function Body({ render }: { render: (s: StoreSettings) => ReactNode }) {
-  await connection();
+  await requireAdmin();
   return render(await getSettings());
 }

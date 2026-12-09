@@ -21,7 +21,7 @@ export async function getPromoCodeByCode(code: string) {
 }
 
 /** Re-prices the cart from the database (never trusts client prices), caps quantities at stock, applies promo and shipping. */
-export async function quoteCart(input: { lines: { variantId: string; quantity: number }[]; governorateId?: string; promoCode?: string; phone?: string }): Promise<Quote> {
+export async function quoteCart(input: { lines: { variantId: string; quantity: number }[]; governorateId?: string; promoCode?: string }): Promise<Quote> {
   const rows = await db.select({ productId: t.productVariants.productId }).from(t.productVariants)
     .where(inArray(t.productVariants.id, uuids(input.lines.map((l) => l.variantId))));
   const products = await readProducts({ published: true, ids: [...new Set(rows.map((r) => r.productId))] });
@@ -47,8 +47,8 @@ export async function quoteCart(input: { lines: { variantId: string; quantity: n
   let discount = 0, freeShipping = false, promo: Quote["promo"] = null;
   if (input.promoCode) {
     const coupon = await getPromoCodeByCode(input.promoCode);
-    const ctx = input.phone && coupon ? await customerContext(db, coupon.id, input.phone) : {};
-    const r = evaluateCoupon(coupon, priced, { now: new Date(), ...ctx });
+    // No customer context here: per-customer and first-order checks run at placement, so a preview cannot reveal a phone's history.
+    const r = evaluateCoupon(coupon, priced, { now: new Date() });
     if (r.ok) ({ discountMillimes: discount, freeShipping } = r);
     promo = { code: input.promoCode.toUpperCase(), ok: r.ok, message: r.ok ? coupon!.description : r.reason };
   }

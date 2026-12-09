@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdminHeader, DataTable, Kpi } from "@/components/admin/ui";
 import { formatTND } from "@/lib/money";
 import { getDashboardReport, getStoreAnalytics } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -24,6 +25,7 @@ export default function AnalyticsPage() {
 type Row = { key: string; salesMillimes: number; count: number };
 
 async function Figures() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const [a, r] = await Promise.all([getStoreAnalytics(), getDashboardReport()]);
   const table = (caption: string, rows: Row[], countLabel: string) => (

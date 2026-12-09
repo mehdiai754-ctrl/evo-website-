@@ -8,6 +8,7 @@ import { AdminHeader, Notice } from "@/components/admin/ui";
 import { STATUS_OPTIONS } from "@/components/admin/options";
 import { getAdminCollection, listAdminProducts } from "@/server/data";
 import { saveCollectionAction } from "../actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Collection" };
 
@@ -20,6 +21,7 @@ export default function CollectionPage(props: PageProps<"/admin/collections/[id]
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/collections/[id]">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const { id } = await params;
   const { done } = await searchParams;

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { collectionIdsFor, getAdminProduct, listAdminCollections, listCategories } from "@/server/data";
 import { duplicateProductAction, setProductStatusAction } from "../actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -23,6 +24,7 @@ export default function ProductPage(props: PageProps<"/admin/products/[id]">) {
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
 async function Detail({ params, searchParams }: PageProps<"/admin/products/[id]">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const { id } = await params;
   const sp = await searchParams;

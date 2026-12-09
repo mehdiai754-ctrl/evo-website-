@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { AdminHeader } from "@/components/admin/ui";
 import { listGovernorates, listShippingZones } from "@/server/data";
 import { saveZoneAction } from "../actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Shipping settings" };
 
@@ -23,6 +24,7 @@ export default function ShippingSettingsPage() {
 }
 
 async function Zones() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const [zones, govs] = await Promise.all([listShippingZones(), listGovernorates()]);
   const tnd = (m: number | null) => (m === null ? "" : String(m / 1000));

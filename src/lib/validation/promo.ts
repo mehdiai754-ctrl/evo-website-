@@ -4,7 +4,9 @@ import { tnd } from "@/lib/money";
 // Admin promo form. Money is typed in TND and stored in millimes; percent is typed in % and stored in basis points.
 const tndAmount = z.coerce.number().min(0, "Must be 0 or more.").max(100_000).transform(tnd);
 const optional = <T extends z.ZodType>(s: T) => z.preprocess((v) => (v === "" || v == null ? null : v), s.nullable());
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.");
+// datetime-local has no zone: read it as Tunis time (UTC+1 all year, no DST). A bare date means 00:00.
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "Pick a date and time.")
+  .transform((v) => new Date(`${v.length === 10 ? `${v}T00:00` : v}:00+01:00`).toISOString());
 
 export const promoFormSchema = z
   .object({
@@ -24,15 +26,13 @@ export const promoFormSchema = z
   .superRefine((d, ctx) => {
     if (d.type === "percent" && (d.value <= 0 || d.value > 100)) ctx.addIssue({ code: "custom", path: ["value"], message: "Between 0 and 100 %." });
     if (d.type === "fixed" && d.value <= 0) ctx.addIssue({ code: "custom", path: ["value"], message: "Enter an amount in TND." });
-    if (d.endsAt && d.endsAt <= d.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Must be after the start date." });
+    if (d.endsAt && d.endsAt <= d.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Must be after the start." });
   })
-  .transform(({ value, minSubtotal, maxDiscount, startsAt, endsAt, ...d }) => ({
+  .transform(({ value, minSubtotal, maxDiscount, ...d }) => ({
     ...d,
     value: d.type === "percent" ? Math.round(value * 100) : d.type === "fixed" ? tnd(value) : 0,
     minSubtotalMillimes: minSubtotal,
     maxDiscountMillimes: d.type === "percent" ? maxDiscount : null,
-    startsAt: `${startsAt}T00:00:00.000Z`,
-    endsAt: endsAt ? `${endsAt}T00:00:00.000Z` : null,
   }));
 
 export type PromoInput = z.output<typeof promoFormSchema>;
@@ -41,3 +41,6 @@ export const refundSchema = z.object({
   amount: z.coerce.number().positive("Enter an amount.").max(100_000).transform(tnd),
   note: z.string().trim().max(300).default(""),
 });
+
+/** ISO instant → "YYYY-MM-DDTHH:mm" in Tunis time (UTC+1, no DST), for datetime-local inputs. */
+export const tunisLocal = (iso: string) => new Date(Date.parse(iso) + 3_600_000).toISOString().slice(0, 16);

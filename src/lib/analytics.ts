@@ -108,6 +108,17 @@ function loadProviders(c: Consent) {
   }
 }
 
+export const ORDER_TOKEN_COOKIE = "evo_order_token";
+/** The confirmation link's ?t= opens the order (name, phone, address). Before any provider can read the URL, move it into a cookie scoped to that page, so reload still works. */
+function hideOrderToken() {
+  const u = new URL(location.href);
+  const t = u.searchParams.get("t");
+  if (!t || !u.pathname.startsWith("/order-confirmation/")) return;
+  document.cookie = `${ORDER_TOKEN_COOKIE}=${encodeURIComponent(t)}; path=${u.pathname}; max-age=86400; samesite=strict${u.protocol === "https:" ? "; secure" : ""}`;
+  u.searchParams.delete("t");
+  history.replaceState(null, "", u);
+}
+
 /** Called by <Analytics> on mount and on every consent change. */
 export function configure(c: TrackingConfig) {
   config = c;
@@ -126,6 +137,7 @@ export function track(e: CommerceEvent) {
       sent.add(e.eventId);
       sessionStorage.setItem(`evo_sent_${e.eventId}`, "1");
     }
+    hideOrderToken();
     loadProviders(c);
     const w = window as W;
     const to: string[] = [];

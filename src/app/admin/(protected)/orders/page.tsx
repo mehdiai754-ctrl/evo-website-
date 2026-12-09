@@ -8,6 +8,7 @@ import { formatTND } from "@/lib/money";
 import { formatTnPhone } from "@/lib/phone";
 import { listOrders, type FulfilmentStatus } from "@/server/data";
 import { STATUS_LABEL } from "@/server/services/orders";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -26,6 +27,7 @@ export default function OrdersPage(props: PageProps<"/admin/orders">) {
 }
 
 async function Orders({ searchParams }: PageProps<"/admin/orders">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   const sp = await searchParams;
   const q = one(sp.q)?.slice(0, 80) ?? "";
   const status = Object.hasOwn(STATUS_LABEL, one(sp.status) ?? "") ? (one(sp.status) as FulfilmentStatus) : undefined;

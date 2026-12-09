@@ -110,10 +110,15 @@ describe("homepage editor", () => {
     expect((await listAdminSections())[0].id).toBe(second.id);
 
     const hero = (await listAdminSections()).find((s) => s.type === "hero")!;
-    const content = sectionContentSchemas.hero.parse({ eyebrow: "New", title: "Daylight", ctaLabel: "Shop", ctaHref: "/shop" });
+    const form = { eyebrow: "New", title: "Daylight", ctaLabel: "Shop", ctaHref: "/shop", image: "/stock/hero-1.jpg", video: "", countdownEnd: "2027-01-01T00:00", countdownVisible: "on" };
+    const content = sectionContentSchemas.hero.parse(form);
     await updateSectionContent(hero.id, content);
-    expect(hero.content).toMatchObject({ title: "Daylight", cta: { label: "Shop", href: "/shop" } });
-    expect(sectionContentSchemas.hero.safeParse({ ...content, ctaHref: "https://evil.example" }).success).toBe(false);
+    expect(hero.content).toMatchObject({ title: "Daylight", cta: { label: "Shop", href: "/shop" }, video: null, countdown: { endsAt: "2027-01-01T00:00:00+01:00", visible: true } });
+    expect(Date.parse(hero.content.countdown!.endsAt)).toBe(Date.UTC(2026, 11, 31, 23));
+    expect(sectionContentSchemas.hero.safeParse({ ...form, ctaHref: "https://evil.example" }).success).toBe(false);
+    expect(sectionContentSchemas.hero.safeParse({ ...form, video: "/stock/hero-1.jpg" }).success).toBe(false);
+    expect(sectionContentSchemas.hero.safeParse({ ...form, countdownEnd: "" }).success).toBe(false); // visible needs a date
+    expect(sectionContentSchemas.hero.parse({ ...form, countdownEnd: "", countdownVisible: undefined }).countdown).toBeNull();
 
     const lb = (await listAdminSections()).find((s) => s.type === "lookbook_preview")!;
     expect(await updateSectionContent(lb.id, { lookbookSlug: "nope" })).toMatchObject({ ok: false });

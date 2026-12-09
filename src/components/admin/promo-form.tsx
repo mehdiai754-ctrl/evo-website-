@@ -4,15 +4,16 @@ import { savePromoAction, type PromoFormState } from "@/app/admin/(protected)/pr
 import { Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { tunisLocal } from "@/lib/validation/promo";
 import type { PromoCode } from "@/server/data/types";
 
-/** Create (no `code` prop; `today` defaults the start date) or edit. Values are shown in TND and %, stored in millimes and basis points. */
-export function PromoForm({ code, today = "" }: { code?: PromoCode; today?: string }) {
+/** Create (no `code` prop; `now` defaults the start) or edit. Times are Tunis time. Values are shown in TND and %, stored in millimes and basis points. */
+export function PromoForm({ code, now = "" }: { code?: PromoCode; now?: string }) {
   const [state, action, pending] = useActionState<PromoFormState, FormData>(savePromoAction, null);
   const [type, setType] = useState<PromoCode["type"]>(code?.type ?? "percent");
   const e = state?.fieldErrors ?? {};
   const tnd = (m: number | null | undefined) => (m == null ? "" : String(m / 1000));
-  const day = (iso: string | null | undefined) => iso?.slice(0, 10) ?? "";
+  const local = (iso: string | null | undefined) => (iso ? tunisLocal(iso) : "");
   const sent = state?.values;
   const v = (name: string, fallback: string | number | null | undefined) => sent?.[name] ?? String(fallback ?? "");
   const value = code ? (code.type === "percent" ? String(code.value / 100) : code.type === "fixed" ? tnd(code.value) : "") : "";
@@ -34,8 +35,8 @@ export function PromoForm({ code, today = "" }: { code?: PromoCode; today?: stri
         ) : (
           <Input label={type === "percent" ? "Discount (%)" : "Discount (TND)"} name="value" type="number" inputMode="decimal" step={type === "percent" ? "0.01" : "0.001"} min="0" defaultValue={v("value", value)} required error={e.value} />
         )}
-        <Input label="Starts" name="startsAt" type="date" defaultValue={v("startsAt", day(code?.startsAt) || today)} required error={e.startsAt} />
-        <Input label="Ends (optional)" name="endsAt" type="date" defaultValue={v("endsAt", day(code?.endsAt))} error={e.endsAt} hint="Leave empty for no end date." />
+        <Input label="Starts (Tunis time)" name="startsAt" type="datetime-local" defaultValue={v("startsAt", local(code?.startsAt) || now)} required error={e.startsAt} />
+        <Input label="Ends (Tunis time, optional)" name="endsAt" type="datetime-local" defaultValue={v("endsAt", local(code?.endsAt))} error={e.endsAt} hint="Leave empty for no end. The code stops working at this exact minute." />
         <Input label="Minimum bag (TND)" name="minSubtotal" type="number" inputMode="decimal" step="0.001" min="0" defaultValue={v("minSubtotal", tnd(code?.minSubtotalMillimes) || "0")} error={e.minSubtotal} />
         {type === "percent" && (
           <Input label="Maximum discount (TND, optional)" name="maxDiscount" type="number" inputMode="decimal" step="0.001" min="0" defaultValue={v("maxDiscount", tnd(code?.maxDiscountMillimes))} error={e.maxDiscount} />

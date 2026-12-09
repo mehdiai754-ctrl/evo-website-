@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Badge, Price } from "@/components/ui/misc";
 import { listAdminProducts, type Status } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -27,6 +28,7 @@ export default function ProductsPage(props: PageProps<"/admin/products">) {
 }
 
 async function Products({ searchParams }: PageProps<"/admin/products">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const sp = await searchParams;
   const q = one(sp.q)?.slice(0, 80) ?? "";

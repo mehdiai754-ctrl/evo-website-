@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AdminHeader, BarChart, DataTable, Kpi, PaymentBadge, shortDate, StatusBadge } from "@/components/admin/ui";
 import { formatTND } from "@/lib/money";
 import { getDashboardReport } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -20,6 +21,7 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection(); // in-memory data changes between requests
   const r = await getDashboardReport();
   const section = "flex flex-col gap-4";

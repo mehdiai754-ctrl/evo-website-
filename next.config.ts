@@ -10,6 +10,7 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://connect.facebook.net`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' blob: data: https://www.facebook.com https://*.google-analytics.com https://*.googletagmanager.com${supabase ? ` ${new URL(supabase).origin}` : ""}`,
+  `media-src 'self'${supabase ? ` ${new URL(supabase).origin}` : ""}`, // hero video
   "font-src 'self'",
   "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net",
   "frame-src 'none'",

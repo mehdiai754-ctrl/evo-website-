@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatTND } from "@/lib/money";
 import { getPromoCodeById, getPromoStats, listOrdersWithCode } from "@/server/data";
 import { duplicatePromoAction, togglePromoAction } from "../actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Promo code" };
 
@@ -21,6 +22,7 @@ export default function PromoCodePage(props: PageProps<"/admin/promo-codes/[id]"
 }
 
 async function PromoDetail({ params, searchParams }: PageProps<"/admin/promo-codes/[id]">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   const { id } = await params;
   const { done } = await searchParams;
   const now = await requestTime();

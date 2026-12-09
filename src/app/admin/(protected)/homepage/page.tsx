@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { listAdminSections, type HomepageSection } from "@/server/data";
 import { moveSectionAction, saveSectionAction, toggleSectionAction } from "./actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Homepage" };
 
@@ -23,6 +24,13 @@ function fieldsFor(s: HomepageSection): FieldSpec[] {
       { name: "title", label: "Title", value: s.content.title, maxLength: 80 },
       { name: "ctaLabel", label: "Button label", value: s.content.cta.label, maxLength: 40 },
       { name: "ctaHref", label: "Button link", value: s.content.cta.href, hint: "A path such as /shop" },
+      { name: "image", label: "Image", type: "media", required: true, accept: "image/jpeg,image/png,image/webp,image/avif", value: s.content.image,
+        hint: "Shown behind the title; with a video it is the poster and the fallback. Under 10 MB." },
+      { name: "video", label: "Video (optional)", type: "media", accept: "video/mp4,video/webm", value: s.content.video ?? "",
+        hint: "Plays muted on a loop instead of the image. MP4 or WebM, under 10 MB." },
+      { name: "countdownEnd", label: "Countdown ends (Tunis time)", type: "datetime-local", value: s.content.countdown?.endsAt.slice(0, 16) ?? "",
+        hint: "Days, hours, minutes and seconds over the image or video. It disappears when it reaches zero." },
+      { name: "countdownVisible", label: "Show the countdown", type: "checkbox", value: s.content.countdown?.visible ?? false },
     ];
     case "featured_collections": return [{ name: "title", label: "Title", value: s.content.title, maxLength: 80 }];
     case "product_rail": return [
@@ -61,6 +69,7 @@ export default function HomepageEditor() {
 }
 
 async function Sections() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const sections = await listAdminSections();
   return (

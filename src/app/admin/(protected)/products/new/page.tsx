@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ProductForm } from "@/components/admin/product-form";
 import { AdminHeader } from "@/components/admin/ui";
 import { listAdminCollections, listCategories } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "New product" };
 
@@ -21,6 +22,7 @@ export default function NewProductPage() {
 }
 
 async function Form() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const [categories, collections] = await Promise.all([listCategories(), listAdminCollections()]);
   return <ProductForm categories={categories} collections={collections.map(({ id, name }) => ({ id, name }))} />;

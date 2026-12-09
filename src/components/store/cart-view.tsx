@@ -19,7 +19,7 @@ const subtotalOf = (lines: CartLine[]) => sum(lines.map((l) => l.unitPriceMillim
 const countOf = (lines: CartLine[]) => lines.reduce((n, l) => n + l.quantity, 0);
 
 /** Server re-price of the bag. Syncs the local bag to it (prices, stock caps, removed lines) and keeps the last notices. */
-export function useQuote(extra: { governorateId?: string; phone?: string } = {}) {
+export function useQuote(extra: { governorateId?: string } = {}) {
   const lines = cart.use();
   const [promoCode] = promoStore.use();
   const [quote, setQuote] = useState<Quote | null>(null);

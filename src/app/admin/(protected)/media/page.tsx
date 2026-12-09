@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { MediaAssetActions, MediaUpload } from "@/components/admin/media-upload";
 import { AdminHeader } from "@/components/admin/ui";
 import { listMedia } from "@/server/data";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Media" };
 
@@ -21,6 +22,7 @@ export default function MediaPage() {
 }
 
 async function Library() {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const media = await listMedia();
   return (
@@ -29,7 +31,9 @@ async function Library() {
       <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
         {media.map((m) => (
           <li key={m.src} className="flex flex-col gap-2 border border-line p-3 text-sm">
-            <Image src={m.src} alt="" width={400} height={400} className="aspect-square w-full bg-stone object-contain" />
+            {m.asset?.mime.startsWith("video/")
+              ? <video src={m.src} muted controls preload="metadata" className="aspect-square w-full bg-stone object-contain" />
+              : <Image src={m.src} alt="" width={400} height={400} className="aspect-square w-full bg-stone object-contain" />}
             <p className="truncate font-mono text-xs" title={m.src}>{m.asset ? m.src.split("/").slice(-3).join("/") : m.src}</p>
             <p className="text-muted">
               {m.uses ? `Used ${m.uses}×` : "Not used"}

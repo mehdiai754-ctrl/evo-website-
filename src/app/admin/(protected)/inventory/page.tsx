@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/field";
 import { Badge } from "@/components/ui/misc";
 import { listInventory, listMovements, type MovementReason } from "@/server/data";
 import { adjustStockAction } from "./actions";
+import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = { title: "Inventory" };
 
@@ -29,6 +30,7 @@ export default function InventoryPage(props: PageProps<"/admin/inventory">) {
 }
 
 async function Inventory({ searchParams }: PageProps<"/admin/inventory">) {
+  await requireAdmin(); // the layout gate does not stop this segment rendering
   await connection();
   const sp = await searchParams;
   const q = one(sp.q)?.slice(0, 80) ?? "";

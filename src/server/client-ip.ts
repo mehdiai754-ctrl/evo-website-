@@ -1,8 +1,8 @@
 import "server-only";
 import { headers } from "next/headers";
 
-/** Netlify's client IP header first; x-forwarded-for for local and other hosts. */
+/** Netlify's edge sets this header. x-forwarded-for is never read: a client can send any value there and get fresh rate-limit buckets. */
+// shortcut: without the header (next start, other hosts) every visitor shares one "unknown" bucket; read the host's own client-IP header if the site moves.
 export async function clientIp() {
-  const h = await headers();
-  return h.get("x-nf-client-connection-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  return (await headers()).get("x-nf-client-connection-ip") ?? "unknown";
 }

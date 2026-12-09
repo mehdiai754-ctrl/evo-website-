@@ -9,7 +9,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import type { Product, Variant } from "@/server/data/types";
 
 type Img = { src: string; alt: string; colorName: string | null };
-type Row = Omit<Variant, "id"> & { id: string };
+type Row = Omit<Variant, "id"> & { id: string; stockLoaded?: number };
 const blank: Row = { id: "", sku: "", colorName: "", colorHex: "#0A0A0A", size: "", stockOnHand: 0, lowStockThreshold: 3, active: true };
 
 /** Create (no product) or edit. Variants and images are edited in state and sent as JSON; the server re-validates everything. */
@@ -17,7 +17,7 @@ export function ProductForm({ product, categories, collections, collectionIds = 
   product?: Product; categories: string[]; collections: { id: string; name: string }[]; collectionIds?: string[];
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProductAction, null);
-  const [variants, setVariants] = useState<Row[]>(product?.variants ?? [{ ...blank }]);
+  const [variants, setVariants] = useState<Row[]>(product?.variants.map((v) => ({ ...v, stockLoaded: v.stockOnHand })) ?? [{ ...blank }]);
   const [images, setImages] = useState<Img[]>(product?.images.map(({ src, alt, colorName }) => ({ src, alt, colorName })) ?? []);
   const [dragged, setDragged] = useState<number | null>(null);
   const [uploading, setUploading] = useState(0);

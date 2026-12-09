@@ -20,11 +20,10 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
   const formRef = useRef<HTMLFormElement>(null);
   const checkoutToken = useRef<string>(null); // idempotency key, made on first submit: a resubmit returns the same order
   const [governorateId, setGovernorateId] = useState("");
-  const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
-  const { lines, quote, notices, setNotices } = useQuote({ governorateId: governorateId || undefined, phone: phone || undefined });
+  const { lines, quote, notices, setNotices } = useQuote({ governorateId: governorateId || undefined });
   const [promoCode] = promoStore.use();
   const begun = useRef(false);
   useEffect(() => {
@@ -77,7 +76,6 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
             hint="Tunisian mobile, 8 digits. We call to confirm your order." error={errors.phone}
             onBlur={(e) => {
               const n = normalizeTnPhone(e.target.value);
-              setPhone(n ?? "");
               setErrors((prev) => ({ ...prev, phone: n || !e.target.value ? "" : "Enter a valid Tunisian phone number (8 digits)." }));
             }}
           />

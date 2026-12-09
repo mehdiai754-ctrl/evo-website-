@@ -4,13 +4,22 @@ import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { ACCOUNTS } from "./accounts";
 
+/** e2e writes test data and creates logins whose passwords are committed (accounts.ts): never against a hosted project. */
+export function assertLocalStack() {
+  for (const name of ["DATABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
+    let host = "";
+    try { host = new URL(process.env[name] ?? "").hostname; } catch {}
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) throw new Error(`e2e refuses to run: ${name} is not the local stack.`);
+  }
+}
+
 const E2E_CUSTOMERS = ["Amira Trabelsi", "Admin Walkthrough", "Integration Test"];
 
 export default async function cleanup() {
   try { process.loadEnvFile(".env.local"); } catch {}
   const { DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SECRET_KEY: key, REVALIDATE_SECRET } = process.env;
   if (!DATABASE_URL || !url || !key) throw new Error("e2e cleanup needs DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (.env.local).");
-  if (!/127\.0\.0\.1|localhost/.test(DATABASE_URL)) throw new Error("e2e cleanup refuses to run against a non-local database.");
+  assertLocalStack();
 
   const sql = postgres(DATABASE_URL, { prepare: false });
   const uploads = await sql.begin(async (tx) => {

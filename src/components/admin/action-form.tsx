@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { uploadMediaAction } from "@/app/admin/(protected)/media/actions";
 import type { FormState } from "@/app/admin/(protected)/_lib/form";
 import { Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,9 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 export type FieldSpec = {
   name: string;
   label: string;
-  type?: "text" | "number" | "email" | "url" | "textarea" | "select" | "checkbox" | "checkboxes" | "hidden";
+  type?: "text" | "number" | "email" | "url" | "datetime-local" | "textarea" | "select" | "checkbox" | "checkboxes" | "hidden" | "media";
+  /** media: file types offered; uploads go to the Campaigns folder. */
+  accept?: string;
   value?: string | number | boolean | string[] | null;
   options?: { value: string; label: string }[];
   hint?: string;
@@ -56,6 +59,8 @@ export function ActionForm({ action, fields, submit = "Save", compact = false }:
                   {e[f.name] && <span className="text-accent">— {e[f.name]}</span>}
                 </label>
               );
+            case "media":
+              return <MediaField key={f.name} f={f} initial={one(f)} error={e[f.name]} />;
             case "checkboxes": {
               const chosen = new Set(sent ? sent[f.name] ?? [] : (f.value as string[] | undefined) ?? []);
               return (
@@ -85,5 +90,43 @@ export function ActionForm({ action, fields, submit = "Save", compact = false }:
       </div>
       <Button type="submit" disabled={pending} className="self-start">{pending ? "Saving…" : submit}</Button>
     </form>
+  );
+}
+
+/** Upload-and-pick for one file: the hidden input carries the URL, the server action re-validates it. */
+function MediaField({ f, initial, error }: { f: FieldSpec; initial: string; error?: string }) {
+  const [src, setSrc] = useState(initial);
+  const [msg, setMsg] = useState("");
+  const [pending, start] = useTransition();
+  const upload = (file: File) => start(async () => {
+    const fd = new FormData();
+    fd.set("file", file);
+    fd.set("bucket", "campaign-images");
+    const r = await uploadMediaAction(fd).catch(() => ({ ok: false as const, error: "Upload failed." }));
+    if (r.ok) setSrc(r.src);
+    setMsg(r.ok ? "" : r.error);
+  });
+  const isVideo = /\.(mp4|webm)$/.test(src);
+  return (
+    <fieldset className="flex flex-col gap-2 sm:col-span-2">
+      <legend className="eyebrow mb-2">{f.label}</legend>
+      {f.hint && <p className="text-sm text-muted">{f.hint}</p>}
+      <input type="hidden" name={f.name} value={src} />
+      {src && (isVideo
+        ? <video src={src} muted loop autoPlay playsInline className="aspect-video w-64 bg-stone object-cover" />
+        // eslint-disable-next-line @next/next/no-img-element -- admin preview of any uploaded source
+        : <img src={src} alt="" className="aspect-video w-64 bg-stone object-cover" />)}
+      <div className="flex flex-wrap gap-3">
+        <label className="eyebrow cursor-pointer border border-ink px-4 py-3 hover:bg-ink hover:text-paper has-disabled:opacity-50">
+          {pending ? "Uploading…" : src ? "Replace" : "Upload"}
+          <input type="file" accept={f.accept} className="sr-only" disabled={pending}
+            onChange={(ev) => { const file = ev.target.files?.[0]; ev.target.value = ""; if (file) upload(file); }} />
+        </label>
+        {src && !f.required && (
+          <button type="button" className="eyebrow px-2 text-accent underline-offset-4 hover:underline" onClick={() => setSrc("")}>Remove</button>
+        )}
+      </div>
+      {(msg || error) && <p role="alert" className="text-sm text-accent">{msg || error}</p>}
+    </fieldset>
   );
 }

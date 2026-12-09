@@ -64,7 +64,7 @@ export interface Lookbook {
 }
 
 export type HomepageSection =
-  | { id: string; type: "hero"; visible: boolean; content: { eyebrow: string; title: string; image: string; cta: { label: string; href: string } } }
+  | { id: string; type: "hero"; visible: boolean; content: { eyebrow: string; title: string; image: string; video?: string | null; countdown?: { endsAt: string; visible: boolean } | null; cta: { label: string; href: string } } }
   | { id: string; type: "featured_collections"; visible: boolean; content: { title: string; collectionSlugs: string[] } }
   | { id: string; type: "product_rail"; visible: boolean; content: { title: string; source: "new" | "best_sellers" | "manual"; productIds?: string[]; limit: number } }
   | { id: string; type: "editorial"; visible: boolean; content: { title: string; body: string; image: string; href: string } }
