@@ -8,7 +8,7 @@ export const fitChartSchema = z.object({
   fit: z.enum(FITS),
   stretch: z.enum(STRETCHES),
   sizes: z.array(z.object({
-    size: z.string().trim().min(1).max(12),
+    size: z.string().trim().min(1).max(20),
     measures: z.partialRecord(z.enum(MEASURES), z.number().positive().max(300)),
   })).min(1).max(20),
 }).superRefine((c, ctx) => {
@@ -33,7 +33,7 @@ export const fitDraftSchema = z.object({
   category: z.enum([...CATEGORIES, "none"]),
   fit: z.enum(FITS),
   stretch: z.enum(STRETCHES),
-  sizes: z.array(z.object({ size: z.string().trim().min(1).max(12), measures: z.partialRecord(z.enum(MEASURES), measure) })).max(40),
+  sizes: z.array(z.object({ size: z.string().trim().min(1).max(20), measures: z.partialRecord(z.enum(MEASURES), measure) })).max(40),
 });
 export type FitDraft = z.infer<typeof fitDraftSchema>;
 

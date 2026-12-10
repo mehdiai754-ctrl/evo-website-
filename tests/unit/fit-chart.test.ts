@@ -76,3 +76,12 @@ describe("draftFromInputs", () => {
     expect(draftFromInputs({ ...base, category: "none", cells: { "S:chest": "96" } }, ["S"]).sizes).toEqual([]);
   });
 });
+
+describe("long size names (up to the variant limit of 20)", () => {
+  it("are kept in a draft and in the strict chart", () => {
+    const size = "One size (OS) fits";
+    const draft: FitDraft = { category: "tee", fit: "regular", stretch: "none", sizes: [{ size, measures: { chest: 110, shoulders: 50 } }] };
+    expect(parseFitDraft(draft)).toEqual(draft);
+    expect(chartForProduct(draft, [size])?.sizes[0].size).toBe(size);
+  });
+});
