@@ -164,27 +164,57 @@ test("collections, lookbooks and settings forms save and validate", async ({ pag
   await expect(page.getByRole("table", { name: "Sales by category" })).toBeVisible();
 });
 
-// B9: the fit-chart editor validates per cell, keeps what was typed, and saves. The seeded guide's values are restored as-is.
-test("size guide fit chart: missing value is flagged, valid chart saves", async ({ page }, info) => {
+// B9: each product has its own fit chart in the product form. An incomplete chart saves with a warning and never blocks.
+test("product fit chart: saves partial with a warning, complete clears it, None opts out", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "shared data: one project is enough");
-  await page.goto("/admin/dashboard");
-  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Size guides", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Size guides" })).toBeVisible();
-  await page.getByRole("link", { name: "Apparel (unisex)" }).click();
-  const chest = page.getByRole("textbox", { name: "M Chest (cm)", exact: true });
-  const original = await chest.inputValue();
-  expect(original).not.toBe("");
+  const tag = `${Date.now()}`.slice(-7);
+  const name = `Demo Hoodie ${tag}`;
+  const warning = (sizes: string) => page.getByText(`Find my size is hidden on this product: measurements missing for sizes ${sizes}.`);
+  const cell = (size: string, label: string) => page.getByRole("textbox", { name: `${size} ${label} (cm)`, exact: true });
+  const save = async () => {
+    await page.getByRole("button", { name: /^(Create|Save) product$/ }).click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  };
 
-  await chest.fill("");
-  await page.getByRole("textbox", { name: "L Chest (cm)", exact: true }).fill("115");
-  await page.getByRole("button", { name: "Save fit chart" }).click();
-  await expect(page.getByText("Some measurements are missing or invalid.")).toBeVisible();
-  await expect(page.getByText("Size M: chest is required for a tee.")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "L Chest (cm)", exact: true })).toHaveValue("115");
+  await page.goto("/admin/products/new");
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByLabel("Category").fill("Tops");
+  await page.getByLabel("Description", { exact: true }).fill("Fit chart test.");
+  await page.getByLabel("Price (TND)").fill("100");
+  for (const [i, size] of [[1, "S"], [2, "M"]] as const) {
+    if (i === 2) await page.getByRole("button", { name: "Add variant" }).click();
+    await page.getByLabel(`SKU, variant ${i}`).fill(`DEMO-${tag}-${size}`);
+    await page.getByLabel(`Colour, variant ${i}`).fill("Black");
+    await page.getByLabel(`Size, variant ${i}`).fill(size);
+  }
+  await save();
+  await expect(warning("S, M")).toBeVisible();
 
-  await page.getByRole("textbox", { name: "M Chest (cm)", exact: true }).fill(original);
-  await page.getByRole("textbox", { name: "L Chest (cm)", exact: true }).fill("114");
-  await page.getByRole("button", { name: "Save fit chart" }).click();
-  await expect(page.getByText("Fit chart saved.")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "M Chest (cm)", exact: true })).toHaveValue(original);
+  await cell("S", "Chest").fill("96,5");
+  await cell("S", "Shoulders").fill("44");
+  await cell("M", "Chest").fill("102");
+  await save();
+  await expect(warning("M")).toBeVisible();
+  await expect(cell("S", "Chest")).toHaveValue("96.5");
+
+  await cell("M", "Shoulders").fill("46");
+  await save();
+  await expect(page.getByText(/Find my size is hidden/)).toHaveCount(0);
+  await page.goto(`/admin/products?q=${encodeURIComponent(name)}`);
+  await expect(page.getByText("Fit chart missing")).toHaveCount(0);
+  await page.getByRole("link", { name }).click();
+
+  await page.getByRole("button", { name: "Add variant" }).click();
+  await page.getByLabel("SKU, variant 3").fill(`DEMO-${tag}-L`);
+  await page.getByLabel("Size, variant 3").fill("L");
+  await save();
+  await expect(warning("L")).toBeVisible();
+  await page.goto(`/admin/products?q=${encodeURIComponent(name)}`);
+  await expect(page.getByText("Fit chart missing")).toBeVisible();
+  await page.getByRole("link", { name }).click();
+
+  await page.getByLabel("Garment type").selectOption("none");
+  await expect(cell("S", "Chest")).toHaveCount(0);
+  await save();
+  await expect(page.getByText(/Find my size is hidden/)).toHaveCount(0);
 });

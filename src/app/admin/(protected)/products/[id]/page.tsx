@@ -7,6 +7,7 @@ import { ProductForm } from "@/components/admin/product-form";
 import { AdminHeader, Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
+import { missingFitSizes } from "@/lib/fit/chart";
 import { collectionIdsFor, getAdminProduct, listAdminCollections, listCategories } from "@/server/data";
 import { duplicateProductAction, setProductStatusAction } from "../actions";
 import { requireAdmin } from "@/server/auth/require-admin";
@@ -31,6 +32,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/products/[id]"
   const product = await getAdminProduct(id);
   if (!product) notFound();
   const [categories, collections, collectionIds] = await Promise.all([listCategories(), listAdminCollections(), collectionIdsFor(id)]);
+  const missingFit = missingFitSizes(product.fitChart, [...new Set(product.variants.filter((v) => v.active).map((v) => v.size))]);
   const next = product.status === "published" ? "draft" : "published";
 
   return (
@@ -51,6 +53,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/products/[id]"
       </AdminHeader>
       {one(sp.done) && <Notice>{one(sp.done)}</Notice>}
       {one(sp.error) && <Notice tone="error">{one(sp.error)}</Notice>}
+      {!!missingFit?.length && <Notice>Find my size is hidden on this product: measurements missing for sizes {missingFit.join(", ")}.</Notice>}
       <ProductForm key={JSON.stringify(product)} product={product} categories={categories} collections={collections.map(({ id, name }) => ({ id, name }))} collectionIds={collectionIds} />
     </>
   );

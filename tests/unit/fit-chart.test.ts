@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartForProduct, fitChartSchema, missingFitSizes, parseFitDraft, type FitDraft } from "@/lib/fit/chart";
+import { chartForProduct, draftFromInputs, fitChartSchema, missingFitSizes, parseFitDraft, type FitDraft } from "@/lib/fit/chart";
 
 const tee: FitDraft = {
   category: "tee", fit: "regular", stretch: "none",
@@ -58,5 +58,21 @@ describe("fitChartSchema", () => {
   it("still rejects missing critical measurements and duplicate sizes", () => {
     expect(fitChartSchema.safeParse({ ...tee, sizes: [tee.sizes[1]] }).success).toBe(false);
     expect(fitChartSchema.safeParse({ ...tee, sizes: [tee.sizes[0], tee.sizes[0]] }).success).toBe(false);
+  });
+});
+
+describe("draftFromInputs", () => {
+  const base = { category: "tee" as const, fit: "regular" as const, stretch: "none" as const };
+  it("reads a decimal comma, skips empty boxes and keeps only this type's measurements and the product's sizes", () => {
+    const cells = { "S:chest": "96,5", "S:shoulders": "", "S:waist": "80", "M:chest": " 102 ", "XXL:chest": "130" };
+    expect(draftFromInputs({ ...base, cells }, ["S", "M"])).toEqual({
+      ...base, sizes: [{ size: "S", measures: { chest: 96.5 } }, { size: "M", measures: { chest: 102 } }],
+    });
+  });
+  it("keeps a non-number as NaN so the server rejects it instead of silently dropping it", () => {
+    expect(Number.isNaN(draftFromInputs({ ...base, cells: { "S:chest": "abc" } }, ["S"]).sizes[0].measures.chest)).toBe(true);
+  });
+  it("stores no sizes for garment type none", () => {
+    expect(draftFromInputs({ ...base, category: "none", cells: { "S:chest": "96" } }, ["S"]).sizes).toEqual([]);
   });
 });

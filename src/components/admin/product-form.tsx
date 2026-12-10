@@ -3,13 +3,19 @@ import { useActionState, useState, type DragEvent } from "react";
 import { saveProductAction } from "@/app/admin/(protected)/products/actions";
 import { uploadMediaAction } from "@/app/admin/(protected)/media/actions";
 import type { FormState } from "@/app/admin/(protected)/_lib/form";
+import { FitChartFields } from "@/components/admin/fit-chart-fields";
 import { Notice } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
+import { draftFromInputs, type FitDraft, type FitInputs } from "@/lib/fit/chart";
 import type { Product, Variant } from "@/server/data/types";
 
 type Img = { src: string; alt: string; colorName: string | null };
 type Row = Omit<Variant, "id"> & { id: string; stockLoaded?: number };
+const toInputs = (d: FitDraft | null | undefined): FitInputs => ({
+  category: d?.category ?? "tee", fit: d?.fit ?? "regular", stretch: d?.stretch ?? "none",
+  cells: Object.fromEntries(d?.sizes.flatMap((s) => Object.entries(s.measures).map(([m, v]) => [`${s.size}:${m}`, String(v)])) ?? []),
+});
 const blank: Row = { id: "", sku: "", colorName: "", colorHex: "#0A0A0A", size: "", stockOnHand: 0, lowStockThreshold: 3, active: true };
 
 /** Create (no product) or edit. Variants and images are edited in state and sent as JSON; the server re-validates everything. */
@@ -18,6 +24,7 @@ export function ProductForm({ product, categories, collections, collectionIds = 
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProductAction, null);
   const [variants, setVariants] = useState<Row[]>(product?.variants.map((v) => ({ ...v, stockLoaded: v.stockOnHand })) ?? [{ ...blank }]);
+  const [fit, setFit] = useState<FitInputs>(() => toInputs(product?.fitChart));
   const [images, setImages] = useState<Img[]>(product?.images.map(({ src, alt, colorName }) => ({ src, alt, colorName })) ?? []);
   const [dragged, setDragged] = useState<number | null>(null);
   const [uploading, setUploading] = useState(0);
@@ -28,6 +35,8 @@ export function ProductForm({ product, categories, collections, collectionIds = 
   const tnd = (m: number | null | undefined) => (m == null ? "" : String(m / 1000));
   const chosen = new Set(sent ? sent.collectionIds ?? [] : collectionIds);
 
+  // Every size on the form, off variants too, so turning one off keeps its measurements.
+  const sizes = [...new Set(variants.map((r) => r.size.trim()).filter(Boolean))];
   const setVariant = (i: number, patch: Partial<Row>) => setVariants((xs) => xs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const move = (from: number, to: number) => setImages((xs) => {
     if (to < 0 || to >= xs.length || from === to) return xs;
@@ -56,6 +65,7 @@ export function ProductForm({ product, categories, collections, collectionIds = 
       {product && <input type="hidden" name="id" value={product.id} />}
       <input type="hidden" name="variants" value={JSON.stringify(variants)} />
       <input type="hidden" name="images" value={JSON.stringify(images)} />
+      <input type="hidden" name="fitChart" value={JSON.stringify(draftFromInputs(fit, sizes))} />
       {state?.error && <Notice tone="error">{state.error}</Notice>}
 
       <section aria-labelledby="pf-details" className="grid gap-5 sm:grid-cols-2">
@@ -111,6 +121,12 @@ export function ProductForm({ product, categories, collections, collectionIds = 
           </table>
         </div>
         <Button variant="outline" className="self-start" onClick={() => setVariants((xs) => [...xs, { ...blank, colorName: xs.at(-1)?.colorName ?? "", colorHex: xs.at(-1)?.colorHex ?? blank.colorHex }])}>Add variant</Button>
+      </section>
+
+      <section aria-labelledby="pf-fit" className="flex flex-col gap-4">
+        <h2 id="pf-fit" className="eyebrow">Fit chart (Find my size)</h2>
+        <p className="text-sm text-muted">Garment measurements in cm for every size. Find my size shows on the product only when every size is filled in.</p>
+        <FitChartFields sizes={sizes} value={fit} onChange={setFit} error={e.fitChart} />
       </section>
 
       <section aria-labelledby="pf-images" className="flex flex-col gap-4">

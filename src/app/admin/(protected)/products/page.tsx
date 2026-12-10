@@ -6,6 +6,7 @@ import { AdminHeader, DataTable } from "@/components/admin/ui";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Badge, Price } from "@/components/ui/misc";
+import { missingFitSizes } from "@/lib/fit/chart";
 import { listAdminProducts, type Status } from "@/server/data";
 import { requireAdmin } from "@/server/auth/require-admin";
 
@@ -58,7 +59,12 @@ async function Products({ searchParams }: PageProps<"/admin/products">) {
           { header: "Price", cell: (p) => <Price millimes={p.priceMillimes} saleMillimes={p.salePriceMillimes} />, className: "whitespace-nowrap" },
           { header: "Variants", cell: (p) => p.variants.length, className: "text-right tabular-nums" },
           { header: "Stock", cell: (p) => p.variants.reduce((n, v) => n + v.stockOnHand, 0), className: "text-right tabular-nums" },
-          { header: "Status", cell: (p) => <Badge tone={p.status === "published" ? "ink" : "muted"}>{p.status}</Badge> },
+          { header: "Status", cell: (p) => (
+            <span className="flex flex-wrap gap-2">
+              <Badge tone={p.status === "published" ? "ink" : "muted"}>{p.status}</Badge>
+              {!!missingFitSizes(p.fitChart, [...new Set(p.variants.filter((v) => v.active).map((v) => v.size))])?.length && <Badge tone="muted">Fit chart missing</Badge>}
+            </span>
+          ) },
         ]}
       />
     </>

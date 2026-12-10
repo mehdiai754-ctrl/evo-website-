@@ -57,3 +57,22 @@ export function chartForProduct(draft: FitDraft | null, sizes: string[]): FitCha
 
 /** Reads stored JSON; anything invalid counts as "no chart". */
 export const parseFitDraft = (raw: unknown): FitDraft | null => (raw == null ? null : fitDraftSchema.safeParse(raw).data ?? null);
+
+/** Form boxes, keyed `<size>:<measure>`, as typed. */
+export type FitInputs = Pick<FitDraft, "category" | "fit" | "stretch"> & { cells: Record<string, string> };
+
+/** The draft to save: the product's sizes only, this type's measurements only; empty box = missing, "96,5" = 96.5, non-numbers become NaN (rejected on save). */
+export function draftFromInputs({ cells, ...head }: FitInputs, sizes: string[]): FitDraft {
+  if (head.category === "none") return { ...head, sizes: [] };
+  const need = requiredMeasures(head.category);
+  return {
+    ...head,
+    sizes: sizes.map((size) => ({
+      size,
+      measures: Object.fromEntries(need.flatMap((m) => {
+        const v = (cells[`${size}:${m}`] ?? "").trim().replace(",", ".");
+        return v ? [[m, Number(v)]] : [];
+      })),
+    })),
+  };
+}
