@@ -71,21 +71,28 @@ export interface Column<T> { header: string; cell: (row: T) => ReactNode; classN
 export function DataTable<T>({ rows, columns, rowKey, empty, caption }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty: string; caption: string }) {
   if (!rows.length) return <p className="border border-line p-8 text-center text-sm text-muted">{empty}</p>;
   return (
-    <div className="overflow-x-auto border border-line">
-      <table className="w-full min-w-[40rem] text-left text-sm">
+    // Below md each row stacks into a card; ::before shows the column name (first column is the card title).
+    <div className="md:overflow-x-auto md:border md:border-line">
+      <table className="w-full text-left text-sm md:min-w-[40rem]">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-stone">
+        <thead className="bg-stone max-md:sr-only">
           <tr>
             {columns.map((c) => (
               <th key={c.header} scope="col" className={`eyebrow px-4 py-3 font-semibold ${c.className ?? ""}`}>{c.header}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
           {rows.map((r) => (
-            <tr key={rowKey(r)} className="border-t border-line">
-              {columns.map((c) => (
-                <td key={c.header} className={`px-4 py-3 align-middle ${c.className ?? ""}`}>{c.cell(r)}</td>
+            <tr key={rowKey(r)} className="border-line max-md:flex max-md:flex-col max-md:gap-2 max-md:border max-md:p-4 md:border-t">
+              {columns.map((c, i) => (
+                <td
+                  key={c.header}
+                  data-label={c.header}
+                  className={`px-4 py-3 align-middle max-md:p-0 ${i === 0 ? "max-md:font-semibold" : "max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-4 max-md:text-right max-md:before:eyebrow max-md:before:text-left max-md:before:text-muted max-md:before:content-[attr(data-label)]"} ${c.className ?? ""}`}
+                >
+                  <div>{c.cell(r)}</div>
+                </td>
               ))}
             </tr>
           ))}

@@ -88,7 +88,8 @@ export const lookbookFormSchema = z
   .transform((d) => ({ ...d, slug: d.slug ?? slugify(d.title) }));
 export type LookbookInput = z.output<typeof lookbookFormSchema>;
 
-const href = z.string().trim().regex(/^\/[^\s]*$/, "A site path starting with /.").max(200);
+// Browsers read "//host" and "/\host" as another site, so a second slash or any backslash is refused.
+const href = z.string().trim().regex(/^\/(?![/\\])[^\s\\]*$/, "A site path starting with /.").max(200);
 /** Editable text of each homepage section type (layout data such as product ids stays as is). */
 export const sectionContentSchemas = {
   hero: z.object({

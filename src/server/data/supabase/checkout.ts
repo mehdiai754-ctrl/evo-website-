@@ -167,7 +167,9 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
 
 /** The confirmation page needs the reference AND the token given at placement (constant-time compare). */
 export async function getOrderForConfirmation(reference: string, token: string) {
-  const [o] = await db.select({ h: t.orders.accessTokenHash }).from(t.orders).where(eq(t.orders.reference, reference));
+  // The link expires after 30 days: a forwarded or leaked link stops showing name, phone and address. Track order (reference + phone) still works.
+  const [o] = await db.select({ h: t.orders.accessTokenHash }).from(t.orders)
+    .where(and(eq(t.orders.reference, reference), sql`${t.orders.createdAt} > now() - interval '30 days'`));
   if (!o || !timingSafeEqual(Buffer.from(o.h, "hex"), Buffer.from(hash(token), "hex"))) return null;
   return readOrder(eq(t.orders.reference, reference));
 }

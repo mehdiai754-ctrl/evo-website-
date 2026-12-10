@@ -52,7 +52,8 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
     if (topic) await orderText(placed.reference, placed.token).then((body) => fetch(`https://ntfy.sh/${topic}`, {
       method: "POST",
       body,
-      headers: { Title: "New EVO order", Tags: "package", Click: `${SITE_URL}/admin/orders` },
+      // NTFY_TOKEN: an ntfy access token for a reserved topic, so only the shop's account can read the customer's details.
+      headers: { Title: "New EVO order", Tags: "package", Click: `${SITE_URL}/admin/orders`, ...(process.env.NTFY_TOKEN && { Authorization: `Bearer ${process.env.NTFY_TOKEN}` }) },
       signal: AbortSignal.timeout(3000),
     })).catch((e) => console.error("ntfy failed", e));
   }

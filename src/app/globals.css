@@ -93,11 +93,19 @@
 .sheet[data-side="right"]:not([open]) { translate: 100% 0; }
 .sheet[data-side="left"]:not([open]) { translate: -100% 0; }
 .sheet[data-side="center"]:not([open]) { opacity: 0; translate: 0 1rem; }
+.sheet[data-side="bottom"]:not([open]) { translate: 0 100%; }
+html:has(.sheet[data-side="bottom"][open]) { overflow: hidden; } /* scroll lock behind the bottom sheet */
 @starting-style {
+  .sheet[open][data-side="bottom"] { translate: 0 100%; }
   .sheet[open][data-side="right"] { translate: 100% 0; }
   .sheet[open][data-side="left"] { translate: -100% 0; }
   .sheet[open][data-side="center"] { opacity: 0; translate: 0 1rem; }
   .sheet[open]::backdrop { background: rgb(10 10 10 / 0); }
+}
+/* From lg the bottom sheet is a centred dialog (after the rules above so it wins). */
+@media (min-width: 64rem) {
+  .sheet[data-side="bottom"]:not([open]) { opacity: 0; translate: 0 1rem; }
+  @starting-style { .sheet[open][data-side="bottom"] { opacity: 0; translate: 0 1rem; } }
 }
 
 details > summary::-webkit-details-marker { display: none; }

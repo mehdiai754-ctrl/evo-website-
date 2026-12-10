@@ -116,6 +116,8 @@ describe("homepage editor", () => {
     expect(hero.content).toMatchObject({ title: "Daylight", cta: { label: "Shop", href: "/shop" }, video: null, countdown: { endsAt: "2027-01-01T00:00:00+01:00", visible: true } });
     expect(Date.parse(hero.content.countdown!.endsAt)).toBe(Date.UTC(2026, 11, 31, 23));
     expect(sectionContentSchemas.hero.safeParse({ ...form, ctaHref: "https://evil.example" }).success).toBe(false);
+    for (const ctaHref of ["//evil.example", "/\\evil.example", "/shop\\x"]) expect(sectionContentSchemas.hero.safeParse({ ...form, ctaHref }).success).toBe(false);
+    expect(sectionContentSchemas.hero.safeParse({ ...form, ctaHref: "/" }).success).toBe(true);
     expect(sectionContentSchemas.hero.safeParse({ ...form, video: "/stock/hero-1.jpg" }).success).toBe(false);
     expect(sectionContentSchemas.hero.safeParse({ ...form, countdownEnd: "" }).success).toBe(false); // visible needs a date
     expect(sectionContentSchemas.hero.parse({ ...form, countdownEnd: "", countdownVisible: undefined }).countdown).toBeNull();

@@ -14,7 +14,7 @@ export const phoneSchema = z
   });
 
 export const cartLineSchema = z.object({
-  variantId: z.string().min(1),
+  variantId: z.string().min(1).max(64),
   quantity: z.number().int().min(1).max(99), // stock is the real cap (checked server-side)
 });
 

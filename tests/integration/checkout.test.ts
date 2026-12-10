@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { getAdminProduct, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
-import { claimPurchaseTracking, placeOrder, rateLimit } from "@/server/data/supabase/checkout";
+import { claimPurchaseTracking, getOrderForConfirmation, placeOrder, rateLimit } from "@/server/data/supabase/checkout";
 import { readGovernorates } from "@/server/data/supabase/read";
 import { productFormSchema } from "@/lib/validation/catalog";
 
@@ -113,4 +113,12 @@ it("the Purchase event is claimed exactly once per order, even by concurrent pag
   const claims = await Promise.all([1, 2, 3].map(() => claimPurchaseTracking(o.id)));
   expect(claims.filter(Boolean)).toHaveLength(1);
   expect(await claimPurchaseTracking(o.id)).toBe(false);
+});
+
+it("the confirmation link stops working after 30 days", async () => {
+  const r = await order([{ variantId: a, quantity: 1 }]);
+  if (!r.ok) throw new Error(r.error);
+  expect(await getOrderForConfirmation(r.reference, r.token)).not.toBeNull();
+  await db.update(t.orders).set({ createdAt: new Date(Date.now() - 31 * 864e5).toISOString() }).where(eq(t.orders.reference, r.reference));
+  expect(await getOrderForConfirmation(r.reference, r.token)).toBeNull();
 });

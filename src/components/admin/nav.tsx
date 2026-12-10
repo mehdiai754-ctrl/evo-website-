@@ -8,6 +8,7 @@ const links = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/inventory", label: "Inventory" },
   { href: "/admin/collections", label: "Collections" },
+  { href: "/admin/size-guides", label: "Size guides" },
   { href: "/admin/promo-codes", label: "Promo codes" },
   { href: "/admin/homepage", label: "Homepage" },
   { href: "/admin/lookbook", label: "Lookbooks" },
@@ -23,8 +24,8 @@ export function AdminNav() {
 /** Also the Suspense fallback (no current page) while the pathname streams in. */
 export function NavList({ path }: { path: string }) {
   return (
-    <nav aria-label="Admin" className="overflow-x-auto">
-      <ul className="flex gap-1 lg:flex-col">
+    <nav aria-label="Admin">
+      <ul className="flex flex-col gap-1">
         {links.map((l) => {
           const current = path === l.href || path.startsWith(`${l.href}/`);
           return (

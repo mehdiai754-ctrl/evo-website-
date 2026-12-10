@@ -12,10 +12,11 @@ const ROUTES: [string, string][] = [
   ["Lookbooks", "Lookbooks & campaigns"], ["Media", "Media"], ["Analytics", "Analytics"], ["Settings", "Settings"],
 ];
 
-test("every F9 admin route is reachable from the sidebar and settings", async ({ page }) => {
+test("every F9 admin route is reachable from the sidebar and settings", async ({ page, isMobile }) => {
   await page.goto("/admin/dashboard");
   const nav = page.getByRole("navigation", { name: "Admin" });
   for (const [link, h1] of ROUTES) {
+    if (isMobile) await page.getByRole("button", { name: "Open menu" }).click(); // the sheet closes on each link click
     await nav.getByRole("link", { name: link, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
   }
@@ -52,7 +53,7 @@ test("create a product, see it in the store, duplicate it, and find its stock in
   await page.locator('input[type="file"]').setInputFiles({ name: "hoodie.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("img", { name: "hoodie" })).toHaveAttribute("src", /\/storage\/v1\/object\/public\/product-images\//);
   await page.locator('input[type="file"]').setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("<svg onload=alert(1)>") });
-  await expect(page.getByText("fake.png: use JPEG, PNG, WebP or AVIF.")).toBeVisible();
+  await expect(page.getByText("fake.png: use JPEG, PNG, WebP or AVIF (MP4 or WebM for video).")).toBeVisible();
   await page.getByRole("button", { name: "Create product" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
@@ -161,4 +162,29 @@ test("collections, lookbooks and settings forms save and validate", async ({ pag
   await page.goto("/admin/analytics");
   await expect(page.getByText("store orders")).toBeVisible();
   await expect(page.getByRole("table", { name: "Sales by category" })).toBeVisible();
+});
+
+// B9: the fit-chart editor validates per cell, keeps what was typed, and saves. The seeded guide's values are restored as-is.
+test("size guide fit chart: missing value is flagged, valid chart saves", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "shared data: one project is enough");
+  await page.goto("/admin/dashboard");
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Size guides", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Size guides" })).toBeVisible();
+  await page.getByRole("link", { name: "Apparel (unisex)" }).click();
+  const chest = page.getByRole("textbox", { name: "M Chest (cm)", exact: true });
+  const original = await chest.inputValue();
+  expect(original).not.toBe("");
+
+  await chest.fill("");
+  await page.getByRole("textbox", { name: "L Chest (cm)", exact: true }).fill("115");
+  await page.getByRole("button", { name: "Save fit chart" }).click();
+  await expect(page.getByText("Some measurements are missing or invalid.")).toBeVisible();
+  await expect(page.getByText("Size M: chest is required for a tee.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "L Chest (cm)", exact: true })).toHaveValue("115");
+
+  await page.getByRole("textbox", { name: "M Chest (cm)", exact: true }).fill(original);
+  await page.getByRole("textbox", { name: "L Chest (cm)", exact: true }).fill("114");
+  await page.getByRole("button", { name: "Save fit chart" }).click();
+  await expect(page.getByText("Fit chart saved.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "M Chest (cm)", exact: true })).toHaveValue(original);
 });

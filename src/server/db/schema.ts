@@ -49,6 +49,7 @@ export const sizeGuides = pgTable("size_guides", {
 	notes: text().default('').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	fitChart: jsonb("fit_chart"),
 }, (table) => [
 	pgPolicy("admins read all", { as: "permissive", for: "select", to: ["authenticated"], using: sql`( SELECT private.is_admin() AS is_admin)` }),
 	pgPolicy("public reads size guides", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),

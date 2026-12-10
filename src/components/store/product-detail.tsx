@@ -10,6 +10,8 @@ import { localStore } from "@/lib/local-store";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { Price } from "@/components/ui/misc";
+import type { FitChart } from "@/lib/fit/chart";
+import { FitFinder } from "./fit/fit-finder";
 
 function Gallery({ images }: { images: Product["images"] }) {
   const [index, setIndex] = useState(0);
@@ -63,7 +65,8 @@ function Gallery({ images }: { images: Product["images"] }) {
   );
 }
 
-export function ProductDetail({ product, sizeGuide, children }: { product: Product; sizeGuide: ReactNode; children: ReactNode }) {
+/** `fitChart` is set only when the chart covers every size sold (chartForSizes): otherwise there is no Find my size. */
+export function ProductDetail({ product, sizeGuide, fitChart, children }: { product: Product; sizeGuide: ReactNode; fitChart: FitChart | null; children: ReactNode }) {
   const variants = product.variants.filter((v) => v.active);
   const colors = [...new Map(variants.map((v) => [v.colorName, v.colorHex]))];
   const sizes = [...new Set(variants.map((v) => v.size))];
@@ -160,6 +163,8 @@ export function ProductDetail({ product, sizeGuide, children }: { product: Produ
             })}
           </div>
         </fieldset>
+
+        {fitChart && <FitFinder chart={fitChart} onPick={(s) => { setSize(s); setMessage(""); setQuantity(1); }} />}
 
         <p className={`text-sm ${variant && available > 0 ? "text-ink/80" : "text-muted"}`} data-testid="stock-status">
           {status}

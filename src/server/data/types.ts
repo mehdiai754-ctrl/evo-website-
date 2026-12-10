@@ -1,5 +1,6 @@
 // Shapes follow PLAN.md §7 (camelCase). Phase 2 maps Supabase rows onto these same types.
 import type { Millimes } from "@/lib/money";
+import type { FitChart } from "@/lib/fit/chart";
 
 export type Status = "draft" | "published" | "archived";
 
@@ -37,7 +38,11 @@ export interface Product {
   seoDescription?: string;
 }
 
-export interface SizeGuide { name: string; columns: string[]; rows: string[][]; notes: string }
+export interface SizeGuide {
+  name: string; columns: string[]; rows: string[][]; notes: string;
+  /** Garment measurements for Find my size (B9); null = feature hidden. */
+  fitChart: FitChart | null;
+}
 
 export interface Collection {
   id: string;

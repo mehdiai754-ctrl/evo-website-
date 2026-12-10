@@ -29,8 +29,8 @@ const categories = [...new Set(db.products.map((p) => p.category))];
 sql += insert("categories", ["id", "slug", "name", "position"], categories.map((c, i) => [lit(uid(`cat:${c}`)), lit(slug(c)), lit(c), i]));
 
 const guides = [...new Map(db.products.flatMap((p) => (p.sizeGuide ? [[p.sizeGuide.name, p.sizeGuide] as const] : []))).values()];
-sql += insert("size_guides", ["id", "name", '"table"', "notes"],
-  guides.map((g) => [lit(uid(`guide:${g.name}`)), lit(g.name), json({ columns: g.columns, rows: g.rows }), lit(g.notes)]));
+sql += insert("size_guides", ["id", "name", '"table"', "notes", "fit_chart"],
+  guides.map((g) => [lit(uid(`guide:${g.name}`)), lit(g.name), json({ columns: g.columns, rows: g.rows }), lit(g.notes), g.fitChart ? json(g.fitChart) : "null"]));
 
 sql += insert("products",
   ["id", "slug", "name", "description", "fabric", "care", "specs", "price_millimes", "sale_price_millimes", "status", "size_guide_id", "seo_title", "seo_description", "published_at"],

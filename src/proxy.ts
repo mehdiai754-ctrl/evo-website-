@@ -7,12 +7,20 @@ import { getAdmin, minRoleFor, roleAllows } from "@/server/auth/admin";
  * before anything renders (layouts do not re-run on client navigation). requireAdmin in layouts and actions is the boundary.
  */
 export async function proxy(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  // Storefront Server Actions (matched by their Next-Action header): the 11 MB body limit exists for admin media uploads only.
+  // shortcut: a body sent without Content-Length still gets the 11 MB limit (and Netlify's 6 MB cap); a separate upload route would close that.
+  if (path !== "/admin" && !path.startsWith("/admin/")) {
+    return Number(req.headers.get("content-length")) > STORE_ACTION_MAX_BYTES
+      ? new NextResponse("Request too large", { status: 413 })
+      : NextResponse.next();
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   // No backend configured (the storefront-only Vercel demo): the admin does not exist there.
   if (!url || !key) return new NextResponse("Not found", { status: 404, headers: { "X-Robots-Tag": "noindex" } });
 
-  const path = req.nextUrl.pathname;
   if (path === "/admin/login") return NextResponse.next();
 
   let res = NextResponse.next({ request: req });
@@ -35,4 +43,11 @@ export async function proxy(req: NextRequest) {
   return redirect;
 }
 
-export const config = { matcher: "/admin/:path*" };
+const STORE_ACTION_MAX_BYTES = 100 * 1024;
+
+export const config = {
+  matcher: [
+    "/admin/:path*",
+    { source: "/((?!admin/|_next/).*)", has: [{ type: "header", key: "next-action" }] },
+  ],
+};

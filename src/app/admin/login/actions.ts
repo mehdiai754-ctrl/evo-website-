@@ -34,6 +34,7 @@ export async function signOut() {
   const supabase = await supabaseServer();
   const admin = await getAdmin(supabase);
   if (admin) await audit({ actorId: admin.id, action: "sign_out", entityType: "admin_user", entityId: admin.id });
-  await supabase.auth.signOut({ scope: "local" });
+  // Global: also ends sessions on other devices, so signing out after a lost phone or shared computer actually cuts access.
+  await supabase.auth.signOut({ scope: "global" });
   redirect("/admin/login");
 }

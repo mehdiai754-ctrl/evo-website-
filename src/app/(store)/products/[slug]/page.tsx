@@ -9,6 +9,7 @@ import { Accordion } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { formatTND, MILLIMES_PER_TND } from "@/lib/money";
 import { OG_BASE, SITE_URL } from "@/lib/site";
+import { chartForSizes } from "@/lib/fit/chart";
 import { effectivePrice, getProductBySlug, listProducts, listShippingZones, type Product, type SizeGuide } from "@/server/data";
 
 // Cache Components needs at least one param at build; an empty catalogue gets a placeholder that 404s.
@@ -107,6 +108,7 @@ async function ProductPageContent({ params }: PageProps<"/products/[slug]">) {
       <div className="pt-4 lg:pt-8">
         <ProductDetail
           product={product}
+          fitChart={chartForSizes(product.sizeGuide?.fitChart ?? null, [...new Set(product.variants.filter((v) => v.active).map((v) => v.size))])}
           sizeGuide={
             product.sizeGuide && (
               <Sheet title="Size guide" trigger="Size guide" triggerClassName="eyebrow text-muted underline underline-offset-4 hover:text-ink">

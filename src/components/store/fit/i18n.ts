@@ -1,0 +1,48 @@
+// Find my size strings (B9), kept in one place. English only, like the rest of the store.
+export const t = {
+  entry: "Find my size",
+  entryNote: "Build a quick avatar, see the fit on it and get one size. No photo needed.",
+  title: "Try it on me",
+  back: "Back",
+  close: "Close",
+  progress: "Progress",
+  stepOf: (n: number) => `Step ${n} of 4`,
+  stepNames: ["Avatar", "Height & weight", "Build", "Measurements"],
+  done: "done",
+  privacy: "Your measurements stay on this device. Nothing is sent to our servers.",
+  deleteData: "Delete my data",
+  deleted: "Your saved measurements were deleted.",
+  preview: "Avatar preview",
+  base: { title: "Choose your avatar base", man: "Man", woman: "Woman" },
+  body: { title: "Height and weight", height: "Height", weight: "Weight", cm: "cm", kg: "kg" },
+  build: {
+    title: "Your build",
+    options: {
+      slim: ["Slim", "Narrow frame, little bulk."],
+      balanced: ["Balanced", "Average proportions."],
+      athletic: ["Athletic", "Broad chest and shoulders, trim waist."],
+      broad: ["Broad", "Wide frame through chest, waist and hips."],
+    },
+  },
+  measures: {
+    title: "Your measurements",
+    optional: "Optional. We filled in estimates from your answers; correct any you know.",
+    unit: "Unit",
+    names: { shoulders: "Shoulders", chest: "Chest", waist: "Waist", hips: "Hips", legLength: "Leg length" },
+    hints: { shoulders: "Shoulder point to shoulder point", chest: "Around the fullest part", waist: "Around your natural waist", hips: "Around the fullest part", legLength: "Crotch to floor" },
+    generate: "Generate with these measurements",
+    skip: "Generate without them",
+    skipNote: "Uses standard proportions; your edits are ignored.",
+  },
+  continue: "Continue",
+  invalid: (min: number, max: number, unit: string) => `Enter a value between ${min} and ${max} ${unit}.`,
+  result: {
+    title: "Your size",
+    recommended: (s: string) => `We recommend ${s}`,
+    none: "None of the sizes fits your measurements well. Check the size guide or contact us.",
+    confidence: { high: "High confidence", medium: "Medium confidence", low: "Low confidence: based on estimates" },
+    select: (s: string) => `Select ${s}`,
+    change: "Change my avatar",
+  },
+};
+export type Dict = typeof t;

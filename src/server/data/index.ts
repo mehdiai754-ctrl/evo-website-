@@ -16,6 +16,7 @@ export {
   listAdminProducts, getAdminProduct, listCategories, collectionIdsFor, saveProduct, duplicateProduct, setProductStatus,
   listInventory, listMovements, adjustStock, listAdminCollections, getAdminCollection, saveCollection, listAdminLookbooks, getAdminLookbook, saveLookbook,
   listAdminSections, moveSection, setSectionVisible, updateSectionContent, getSettings, saveSettings, updateShippingZone,
+  listSizeGuides, getSizeGuide, saveFitChart, type AdminSizeGuide,
 } from "./supabase/admin";
 export {
   listOrders, getOrderByReference, getOrderById, listPayments, listOrderEvents, applyOrderAction, type OrderAction, getDashboardReport, getStoreAnalytics,

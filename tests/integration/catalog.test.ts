@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
-import { adjustStock, getAdminProduct, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
+import { adjustStock, getAdminProduct, getSizeGuide, saveFitChart, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
 import { placeOrder, quoteCart } from "@/server/data/supabase/checkout";
 import { sniffMedia } from "@/server/data/supabase/media";
 import { readGovernorates, readProducts } from "@/server/data/supabase/read";
@@ -135,4 +135,24 @@ it("sniffs image types from bytes, never SVG or text", () => {
   expect(sniffMedia(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))?.mime).toBe("video/webm");
   expect(sniffMedia(new TextEncoder().encode("\0\0\0\x18ftypheic"))).toBeNull();
   expect(sniffMedia(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+});
+
+it("saves, reads back and removes a fit chart (B9), with an audit row", async () => {
+  const [g] = await db.insert(t.sizeGuides).values({ name: `Fit test ${run}` }).returning({ id: t.sizeGuides.id });
+  try {
+    const chart = { category: "tee" as const, fit: "oversized" as const, stretch: "low" as const, sizes: [{ size: "S", measures: { chest: 120, shoulders: 54 } }] };
+    expect(await saveFitChart(g.id, chart, actor)).toEqual({ ok: true, id: g.id });
+    expect((await getSizeGuide(g.id))?.fitChart).toEqual(chart);
+    expect(await saveFitChart(g.id, null, actor)).toEqual({ ok: true, id: g.id });
+    expect((await getSizeGuide(g.id))?.fitChart).toBeNull();
+    const logs = await db.select({ action: t.auditLogs.action }).from(t.auditLogs).where(eq(t.auditLogs.entityId, g.id));
+    expect(logs.map((l) => l.action)).toEqual(["size_guide.fit_chart", "size_guide.fit_chart"]);
+    // A stored chart that no longer validates reads as "no chart" and is flagged for the admin.
+    await db.update(t.sizeGuides).set({ fitChart: { category: "tee" } }).where(eq(t.sizeGuides.id, g.id));
+    expect(await getSizeGuide(g.id)).toMatchObject({ fitChart: null, hasInvalidChart: true });
+    expect(await saveFitChart(randomUUID(), null, actor)).toMatchObject({ ok: false });
+  } finally {
+    await db.delete(t.auditLogs).where(eq(t.auditLogs.entityId, g.id));
+    await db.delete(t.sizeGuides).where(eq(t.sizeGuides.id, g.id));
+  }
 });

@@ -43,15 +43,28 @@ test("staff reach staff pages but not settings or marketing", async ({ page }) =
   }
 });
 
-test("owner reaches settings, and signing out ends the session", async ({ page }) => {
+test("owner reaches settings", async ({ page }) => {
   await signIn(page, ACCOUNTS.owner);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await page.goto("/admin/settings/shipping");
   await expect(page).toHaveURL(/\/admin\/settings\/shipping$/);
+});
+
+// Staff, not owner: sign-out is global and would also end the saved owner session the other specs reuse.
+test("signing out ends the session on every device", async ({ page, browser, isMobile }) => {
+  const other = await browser.newPage();
+  await signIn(other, ACCOUNTS.staff);
+  await expect(other.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await signIn(page, ACCOUNTS.staff);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click(); // sidebar is a drawer on phones
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
   await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/\/admin\/login$/);
+  await other.goto("/admin/orders");
+  await expect(other).toHaveURL(/\/admin\/login$/);
+  await other.close();
 });
 
 test.describe("rate limit", () => {

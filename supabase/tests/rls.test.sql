@@ -1,7 +1,7 @@
 -- RLS suite (PLAN.md §9). Run: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(24);
 
 -- ── Structure ──────────────────────────────────────────────────────────
 select is_empty(
@@ -70,6 +70,8 @@ select is((select value->>'vat_rate_bps' from public.store_settings where key = 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
 update public.store_settings set value = '{"by":"owner"}' where key = 'analytics.meta';
 select is((select value from public.store_settings where key = 'analytics.meta'), '{"by":"owner"}'::jsonb, 'owner can edit analytics settings');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('product-images', 'direct.jpg') $$, '42501', null,
+  'even the owner uploads only through the server (size and magic-byte checks)');
 
 select * from finish();
 rollback;

@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { mediaUrl } from "@/lib/media";
+import { parseFitChart } from "@/lib/fit/chart";
 import type { Collection, Governorate, HomepageSection, Lookbook, Order, Product, PromoCode, ShippingZone, Status, StoreSettings } from "../types";
 
 export type Db = typeof db;
@@ -41,7 +42,7 @@ export async function readProducts(opts: { published?: boolean; ids?: string[] }
       id: p.id, slug: p.slug, name: p.name, category: cats.find((c) => c.productId === p.id)?.name ?? "",
       description: p.description, fabric: p.fabric, care: p.care, specs: p.specs as Product["specs"],
       priceMillimes: p.priceMillimes, salePriceMillimes: p.salePriceMillimes, status: p.status, publishedAt: iso(p.publishedAt ?? p.createdAt),
-      sizeGuide: g ? { name: g.name, ...(g.table as GuideTable), notes: g.notes } : null,
+      sizeGuide: g ? { name: g.name, ...(g.table as GuideTable), notes: g.notes, fitChart: parseFitChart(g.fitChart) } : null,
       // The storefront assumes images[0] exists.
       images: images.length ? images : [{ src: mediaUrl(null), alt: p.name, colorName: null, width: 1200, height: 1500 }],
       variants: vs.filter((v) => v.productId === p.id).map((v) => ({

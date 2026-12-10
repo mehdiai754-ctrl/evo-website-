@@ -31,12 +31,22 @@ const APPAREL: SizeGuide = {
   columns: ["Size", "Chest (cm)", "Length (cm)"],
   rows: [["XS", "96", "68"], ["S", "102", "70"], ["M", "108", "72"], ["L", "114", "74"], ["XL", "120", "76"]],
   notes: "Relaxed fit. Size down for a closer silhouette.",
+  // PLACEHOLDER fit chart (B9 demo only): chest is from the table above, shoulders are made up. Replace with real flat measurements.
+  fitChart: {
+    category: "tee", fit: "regular", stretch: "low",
+    sizes: [["XS", 96, 44], ["S", 102, 46], ["M", 108, 48], ["L", 114, 50], ["XL", 120, 52]].map(([size, chest, shoulders]) => ({ size: String(size), measures: { chest: Number(chest), shoulders: Number(shoulders) } })),
+  },
 };
 const BOTTOMS: SizeGuide = {
   name: "Bottoms",
   columns: ["Size", "Waist (cm)", "Inseam (cm)"],
   rows: [["28", "72", "78"], ["30", "77", "79"], ["32", "82", "80"], ["34", "87", "81"], ["36", "92", "82"]],
   notes: "Measured flat, doubled.",
+  // PLACEHOLDER fit chart (B9 demo only): waist and inseam are from the table above, hips are made up. Replace with real flat measurements.
+  fitChart: {
+    category: "pants", fit: "regular", stretch: "none",
+    sizes: [["28", 72, 94, 78], ["30", 77, 99, 79], ["32", 82, 104, 80], ["34", 87, 109, 81], ["36", 92, 114, 82]].map(([size, waist, hips, legLength]) => ({ size: String(size), measures: { waist: Number(waist), hips: Number(hips), legLength: Number(legLength) } })),
+  },
 };
 
 const TOP_SIZES = ["XS", "S", "M", "L", "XL"];
