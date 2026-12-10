@@ -4,6 +4,7 @@
 
 export const MEASURES = ["shoulders", "chest", "waist", "hips", "legLength"] as const;
 export type Measure = (typeof MEASURES)[number];
+export const MEASURE_LABEL: Record<Measure, string> = { shoulders: "Shoulders", chest: "Chest", waist: "Waist", hips: "Hips", legLength: "Inseam" };
 
 export const CATEGORIES = ["tee", "shirt", "hoodie", "jacket", "pants", "shorts"] as const;
 export type Category = (typeof CATEGORIES)[number];

@@ -9,8 +9,9 @@ import { Accordion } from "@/components/ui/misc";
 import { Sheet } from "@/components/ui/sheet";
 import { formatTND, MILLIMES_PER_TND } from "@/lib/money";
 import { OG_BASE, SITE_URL } from "@/lib/site";
-import { chartForSizes } from "@/lib/fit/chart";
-import { effectivePrice, getProductBySlug, listProducts, listShippingZones, type Product, type SizeGuide } from "@/server/data";
+import { chartForProduct, requiredMeasures, type FitChart } from "@/lib/fit/chart";
+import { MEASURE_LABEL } from "@/lib/fit/config";
+import { effectivePrice, getProductBySlug, listProducts, listShippingZones, type Product } from "@/server/data";
 
 // Cache Components needs at least one param at build; an empty catalogue gets a placeholder that 404s.
 export async function generateStaticParams() {
@@ -62,25 +63,28 @@ function productJsonLd(p: Product) {
   ];
 }
 
-function SizeGuideTable({ guide }: { guide: SizeGuide }) {
+/** Generated from the product's complete fit chart (B9): garment measurements in cm. */
+function SizeGuideTable({ chart }: { chart: FitChart }) {
+  const columns = requiredMeasures(chart.category);
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <p className="eyebrow text-muted">{guide.name}</p>
       <table className="w-full tabular-nums">
         <thead>
           <tr className="border-b border-ink text-left">
-            {guide.columns.map((c) => <th key={c} scope="col" className="eyebrow py-2">{c}</th>)}
+            <th scope="col" className="eyebrow py-2">Size</th>
+            {columns.map((m) => <th key={m} scope="col" className="eyebrow py-2">{MEASURE_LABEL[m]} (cm)</th>)}
           </tr>
         </thead>
         <tbody>
-          {guide.rows.map((r) => (
-            <tr key={r[0]} className="border-b border-line">
-              {r.map((cell, i) => (i === 0 ? <th key={i} scope="row" className="py-2 text-left font-medium">{cell}</th> : <td key={i} className="py-2">{cell}</td>))}
+          {chart.sizes.map((s) => (
+            <tr key={s.size} className="border-b border-line">
+              <th scope="row" className="py-2 text-left font-medium">{s.size}</th>
+              {columns.map((m) => <td key={m} className="py-2">{s.measures[m]}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-ink/80">{guide.notes}</p>
+      <p className="text-ink/80">Garment measurements, taken flat. Not sure? Use Find my size.</p>
     </div>
   );
 }
@@ -95,6 +99,7 @@ async function ProductPageContent({ params }: PageProps<"/products/[slug]">) {
   if (!product) notFound();
   const [all, zones] = await Promise.all([listProducts({ sort: "new" }), listShippingZones()]);
   const others = all.filter((p) => p.id !== product.id);
+  const fit = chartForProduct(product.fitChart, [...new Set(product.variants.filter((v) => v.active).map((v) => v.size))]);
   const related = [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)].slice(0, 4);
 
   return (
@@ -108,11 +113,11 @@ async function ProductPageContent({ params }: PageProps<"/products/[slug]">) {
       <div className="pt-4 lg:pt-8">
         <ProductDetail
           product={product}
-          fitChart={chartForSizes(product.sizeGuide?.fitChart ?? null, [...new Set(product.variants.filter((v) => v.active).map((v) => v.size))])}
+          fitChart={fit}
           sizeGuide={
-            product.sizeGuide && (
+            fit && (
               <Sheet title="Size guide" trigger="Size guide" triggerClassName="eyebrow text-muted underline underline-offset-4 hover:text-ink">
-                <SizeGuideTable guide={product.sizeGuide} />
+                <SizeGuideTable chart={fit} />
               </Sheet>
             )
           }

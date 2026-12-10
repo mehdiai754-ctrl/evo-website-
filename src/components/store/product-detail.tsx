@@ -65,7 +65,7 @@ function Gallery({ images }: { images: Product["images"] }) {
   );
 }
 
-/** `fitChart` is set only when the chart covers every size sold (chartForSizes): otherwise there is no Find my size. */
+/** `fitChart` is set only when the product's chart covers every size sold (chartForProduct): otherwise there is no Find my size. */
 export function ProductDetail({ product, sizeGuide, fitChart, children }: { product: Product; sizeGuide: ReactNode; fitChart: FitChart | null; children: ReactNode }) {
   const variants = product.variants.filter((v) => v.active);
   const colors = [...new Map(variants.map((v) => [v.colorName, v.colorHex]))];
