@@ -1,11 +1,11 @@
 // B3 data layer against the local stack (npx supabase start, .env.local). Run: npm run test:integration
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
-import { adjustStock, getAdminProduct, getSizeGuide, saveFitChart, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
+import { adjustStock, duplicateProduct, getAdminProduct, saveProduct, setProductStatus } from "@/server/data/supabase/admin";
 import { placeOrder, quoteCart } from "@/server/data/supabase/checkout";
 import { sniffMedia } from "@/server/data/supabase/media";
 import { readGovernorates, readProducts } from "@/server/data/supabase/read";
@@ -137,22 +137,22 @@ it("sniffs image types from bytes, never SVG or text", () => {
   expect(sniffMedia(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
 });
 
-it("saves, reads back and removes a fit chart (B9), with an audit row", async () => {
-  const [g] = await db.insert(t.sizeGuides).values({ name: `Fit test ${run}` }).returning({ id: t.sizeGuides.id });
+it("saves the fit chart on the product, partial allowed, and duplicates keep it (B9)", async () => {
+  const draft = { category: "tee" as const, fit: "oversized" as const, stretch: "low" as const, sizes: [{ size: "S", measures: { chest: 120 } }] };
+  const r = await saveProduct(null, form({ slug: `fit-${run}`, fitChart: JSON.stringify(draft),
+    variants: JSON.stringify([{ sku: `FIT-${run}-S`, colorName: "Black", colorHex: "#000000", size: "S", stockOnHand: 0, lowStockThreshold: 1, active: true }]) }), actor);
+  if (!r.ok) throw new Error(r.error);
+  let copyId = "";
   try {
-    const chart = { category: "tee" as const, fit: "oversized" as const, stretch: "low" as const, sizes: [{ size: "S", measures: { chest: 120, shoulders: 54 } }] };
-    expect(await saveFitChart(g.id, chart, actor)).toEqual({ ok: true, id: g.id });
-    expect((await getSizeGuide(g.id))?.fitChart).toEqual(chart);
-    expect(await saveFitChart(g.id, null, actor)).toEqual({ ok: true, id: g.id });
-    expect((await getSizeGuide(g.id))?.fitChart).toBeNull();
-    const logs = await db.select({ action: t.auditLogs.action }).from(t.auditLogs).where(eq(t.auditLogs.entityId, g.id));
-    expect(logs.map((l) => l.action)).toEqual(["size_guide.fit_chart", "size_guide.fit_chart"]);
-    // A stored chart that no longer validates reads as "no chart" and is flagged for the admin.
-    await db.update(t.sizeGuides).set({ fitChart: { category: "tee" } }).where(eq(t.sizeGuides.id, g.id));
-    expect(await getSizeGuide(g.id)).toMatchObject({ fitChart: null, hasInvalidChart: true });
-    expect(await saveFitChart(randomUUID(), null, actor)).toMatchObject({ ok: false });
+    expect((await readProducts({ ids: [r.id] }))[0].fitChart).toEqual(draft);
+    const copy = await duplicateProduct(r.id, actor);
+    if (!copy.ok) throw new Error(copy.error);
+    copyId = copy.id;
+    expect((await readProducts({ ids: [copyId] }))[0].fitChart).toEqual(draft);
+    // A stored value that no longer validates reads as "no chart".
+    await db.update(t.products).set({ fitChart: { category: "tee" } }).where(eq(t.products.id, r.id));
+    expect((await readProducts({ ids: [r.id] }))[0].fitChart).toBeNull();
   } finally {
-    await db.delete(t.auditLogs).where(eq(t.auditLogs.entityId, g.id));
-    await db.delete(t.sizeGuides).where(eq(t.sizeGuides.id, g.id));
+    await db.delete(t.products).where(inArray(t.products.id, [r.id, copyId].filter(Boolean)));
   }
 });

@@ -42,19 +42,6 @@ export const categories = pgTable("categories", {
 	pgPolicy("public reads categories", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),
 ]);
 
-export const sizeGuides = pgTable("size_guides", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	name: text().notNull(),
-	table: jsonb().default({"rows":[],"columns":[]}).notNull(),
-	notes: text().default('').notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	fitChart: jsonb("fit_chart"),
-}, (table) => [
-	pgPolicy("admins read all", { as: "permissive", for: "select", to: ["authenticated"], using: sql`( SELECT private.is_admin() AS is_admin)` }),
-	pgPolicy("public reads size guides", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),
-]);
-
 export const products = pgTable("products", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	slug: text("slug").notNull(),
@@ -67,7 +54,7 @@ export const products = pgTable("products", {
 	priceMillimes: integer("price_millimes").notNull(),
 	salePriceMillimes: integer("sale_price_millimes"),
 	status: publishStatus().default('draft').notNull(),
-	sizeGuideId: uuid("size_guide_id"),
+	fitChart: jsonb("fit_chart"),
 	seoTitle: text("seo_title"),
 	seoDescription: text("seo_description"),
 	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
@@ -77,13 +64,7 @@ export const products = pgTable("products", {
 }, (table) => [
 	index("products_name_trgm_idx").using("gin", table.name.asc().nullsLast().op("gin_trgm_ops")),
 	index("products_search_idx").using("gin", table.search.asc().nullsLast().op("tsvector_ops")),
-	index("products_size_guide_idx").using("btree", table.sizeGuideId.asc().nullsLast().op("uuid_ops")),
 	index("products_status_published_idx").using("btree", table.status.asc().nullsLast().op("timestamptz_ops"), table.publishedAt.desc().nullsFirst().op("timestamptz_ops")),
-	foreignKey({
-			columns: [table.sizeGuideId],
-			foreignColumns: [sizeGuides.id],
-			name: "products_size_guide_id_fkey"
-		}).onDelete("set null"),
 	unique("products_slug_key").on(table.slug),
 	pgPolicy("admins read all", { as: "permissive", for: "select", to: ["authenticated"], using: sql`( SELECT private.is_admin() AS is_admin)` }),
 	pgPolicy("public reads published products", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),

@@ -24,6 +24,13 @@ describe("product form schema", () => {
     expect(d.slug).toBe("test-hoodie");
     expect(d.variants[0].sku).toBe("T-HOOD-BLK-M");
   });
+  it("carries the fit chart draft, partial or absent, without blocking (B9)", () => {
+    expect(productFormSchema.parse(fd({})).fitChart).toBeNull();
+    expect(productFormSchema.parse(fd({ fitChart: "" })).fitChart).toBeNull();
+    const draft = { category: "tee", fit: "regular", stretch: "none", sizes: [{ size: "M", measures: {} }] };
+    expect(productFormSchema.parse(fd({ fitChart: JSON.stringify(draft) })).fitChart).toEqual(draft);
+    expect(productFormSchema.safeParse(fd({ fitChart: JSON.stringify({ ...draft, sizes: [{ size: "M", measures: { chest: 0 } }] }) })).success).toBe(false);
+  });
   it("rejects sale ≥ price, duplicate SKUs or colour/size, and publishing with no active variant", () => {
     expect(productFormSchema.safeParse(fd({ salePrice: "199" })).success).toBe(false);
     const v = { id: "", sku: "A-1", colorName: "Black", colorHex: "#000000", size: "M", stockOnHand: 1, lowStockThreshold: 1, active: false };

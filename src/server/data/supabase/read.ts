@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { mediaUrl } from "@/lib/media";
-import { parseFitChart } from "@/lib/fit/chart";
+import { parseFitDraft } from "@/lib/fit/chart";
 import type { Collection, Governorate, HomepageSection, Lookbook, Order, Product, PromoCode, ShippingZone, Status, StoreSettings } from "../types";
 
 export type Db = typeof db;
@@ -18,31 +18,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuids = (ids: string[]) => ids.filter((x) => UUID.test(x));
 export const isUuid = (id: string) => UUID.test(id);
 
-type GuideTable = { columns: string[]; rows: string[][] };
-
-/** Products with variants, images, category and size guide. `ids` limits the load; shortcut: loads whole rows in JS, fine for hundreds of products; move filters to SQL past that. */
+/** Products with variants, images, category and fit chart. `ids` limits the load; shortcut: loads whole rows in JS, fine for hundreds of products; move filters to SQL past that. */
 export async function readProducts(opts: { published?: boolean; ids?: string[] } = {}, q: Q = db): Promise<Product[]> {
   const where = and(opts.published ? eq(t.products.status, "published") : undefined, opts.ids ? inArray(t.products.id, uuids(opts.ids)) : undefined);
   if (opts.ids && !uuids(opts.ids).length) return [];
   const ps = await q.select().from(t.products).where(where).orderBy(desc(t.products.publishedAt), asc(t.products.name));
   if (!ps.length) return [];
   const ids = ps.map((p) => p.id);
-  const [vs, ims, cats, guides] = await Promise.all([
+  const [vs, ims, cats] = await Promise.all([
     q.select().from(t.productVariants).where(inArray(t.productVariants.productId, ids)).orderBy(asc(t.productVariants.position)),
     q.select().from(t.productImages).where(inArray(t.productImages.productId, ids)).orderBy(asc(t.productImages.position)),
     q.select({ productId: t.productCategories.productId, name: t.categories.name }).from(t.productCategories)
       .innerJoin(t.categories, eq(t.categories.id, t.productCategories.categoryId)).where(inArray(t.productCategories.productId, ids)),
-    q.select().from(t.sizeGuides),
   ]);
   return ps.map((p) => {
-    const g = guides.find((x) => x.id === p.sizeGuideId);
     const images = ims.filter((i) => i.productId === p.id)
       .map((i) => ({ src: mediaUrl(i.storagePath), alt: i.alt, colorName: i.colorName, width: i.width ?? 1200, height: i.height ?? 1500 }));
     return {
       id: p.id, slug: p.slug, name: p.name, category: cats.find((c) => c.productId === p.id)?.name ?? "",
       description: p.description, fabric: p.fabric, care: p.care, specs: p.specs as Product["specs"],
       priceMillimes: p.priceMillimes, salePriceMillimes: p.salePriceMillimes, status: p.status, publishedAt: iso(p.publishedAt ?? p.createdAt),
-      sizeGuide: g ? { name: g.name, ...(g.table as GuideTable), notes: g.notes, fitChart: parseFitChart(g.fitChart) } : null,
+      fitChart: parseFitDraft(p.fitChart),
       // The storefront assumes images[0] exists.
       images: images.length ? images : [{ src: mediaUrl(null), alt: p.name, colorName: null, width: 1200, height: 1500 }],
       variants: vs.filter((v) => v.productId === p.id).map((v) => ({

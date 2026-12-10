@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { tnd } from "@/lib/money";
 import { isMediaSrc } from "@/lib/media";
+import { fitDraftSchema } from "@/lib/fit/chart";
 
 // Admin catalogue, content and settings forms (F9). Money is typed in TND and stored in millimes.
 const text = (max: number, msg = "Required.") => z.string().trim().min(1, msg).max(max);
@@ -44,6 +45,8 @@ export const productFormSchema = z
     seoDescription: z.string().trim().max(160, "At most 160 characters.").default(""),
     collectionIds: ids,
     variants: json(z.array(variantSchema).min(1, "Add at least one variant.")),
+    /** Find my size draft (B9): partial is fine, it never blocks a save. */
+    fitChart: z.preprocess((v) => (v === "" || v == null ? null : v), json(fitDraftSchema.nullable())),
     images: json(z.array(z.object({ src: z.string().refine(isMediaSrc, "Unknown image."), alt: z.string().trim().max(200), colorName: z.string().nullable() }))),
   })
   .superRefine((d, ctx) => {

@@ -11,7 +11,6 @@ import { audit } from "@/server/services/audit";
 import type { HomepageSection, InventoryMovement, MovementReason, Status, StoreSettings } from "../types";
 import { isUuid, iso, readCollections, readLookbooks, readProducts, readSections, readSettings, settingsKey, uuids, type Tx } from "./read";
 import { moveStock } from "./stock";
-import { parseFitChart, type FitChart } from "@/lib/fit/chart";
 
 export type Saved = { ok: true; id: string } | { ok: false; error: string; field?: string };
 const missing = (what: string): Saved => ({ ok: false, error: `${what} not found.` });
@@ -82,7 +81,7 @@ export async function saveProduct(id: string | null, input: ProductInput, actorI
     const fields = {
       slug: input.slug, name: input.name, description: input.description, fabric: input.fabric, care: input.care,
       priceMillimes: input.priceMillimes, salePriceMillimes: input.salePriceMillimes, status: input.status,
-      seoTitle: input.seoTitle || null, seoDescription: input.seoDescription || null,
+      seoTitle: input.seoTitle || null, seoDescription: input.seoDescription || null, fitChart: input.fitChart,
       publishedAt: input.status === "published" && existing?.status !== "published" ? now() : existing?.publishedAt ?? null,
     };
     const productId = existing
@@ -124,9 +123,9 @@ export async function duplicateProduct(id: string, actorId: string): Promise<Sav
   const collectionIds = await collectionIdsFor(id);
   return txn(async (tx) => {
     const [{ id: copyId }] = await tx.execute<{ id: string }>(sql`insert into public.products
-      (slug, name, description, fabric, care, specs, shipping_note, price_millimes, sale_price_millimes, status, size_guide_id, seo_title, seo_description)
+      (slug, name, description, fabric, care, specs, shipping_note, price_millimes, sale_price_millimes, status, fit_chart, seo_title, seo_description)
       select ${p.slug + suffix()}, ${`${p.name} (copy)`}, description, fabric, care, specs, shipping_note, price_millimes, sale_price_millimes, 'draft',
-        size_guide_id, seo_title, seo_description from public.products where id = ${id} returning id`);
+        fit_chart, seo_title, seo_description from public.products where id = ${id} returning id`);
     await setCategory(tx, copyId, p.category);
     if (p.variants.length) {
       await tx.insert(t.productVariants).values(p.variants.map((v, position) => ({
@@ -318,43 +317,5 @@ export async function updateShippingZone(input: { id: string; rate: Millimes; fr
     if (!updated.length) fail(missing("Zone"));
     await audit({ actorId, action: "shipping.update", entityType: "shipping_zone", entityId: input.id, after: input }, tx);
     return { ok: true, id: input.id };
-  });
-}
-
-// ---- Size guides: fit charts for Find my size (B9)
-
-export interface AdminSizeGuide { id: string; name: string; notes: string; fitChart: FitChart | null; hasInvalidChart: boolean; sizes: string[]; productCount: number }
-
-/** Each guide with the sizes its products sell (active variants, in variant order): the rows a fit chart must cover. */
-export async function listSizeGuides(): Promise<AdminSizeGuide[]> {
-  const [guides, sold] = await Promise.all([
-    db.select().from(t.sizeGuides).orderBy(asc(t.sizeGuides.name)),
-    db.select({ guideId: t.products.sizeGuideId, productId: t.products.id, size: t.productVariants.size }).from(t.products)
-      .innerJoin(t.productVariants, and(eq(t.productVariants.productId, t.products.id), eq(t.productVariants.active, true)))
-      .orderBy(asc(t.products.id), asc(t.productVariants.position)),
-  ]);
-  return guides.map((g) => {
-    const mine = sold.filter((r) => r.guideId === g.id);
-    const fitChart = parseFitChart(g.fitChart);
-    const tableSizes = ((g.table as { rows?: string[][] }).rows ?? []).map((r) => r[0]).filter(Boolean);
-    return {
-      id: g.id, name: g.name, notes: g.notes, fitChart, hasInvalidChart: g.fitChart != null && !fitChart,
-      sizes: mine.length ? [...new Set(mine.map((r) => r.size))] : fitChart?.sizes.map((s) => s.size) ?? tableSizes,
-      productCount: new Set(mine.map((r) => r.productId)).size,
-    };
-  });
-}
-
-export const getSizeGuide = async (id: string) => (isUuid(id) ? (await listSizeGuides()).find((g) => g.id === id) ?? null : null);
-
-/** null removes the chart (hides Find my size for the guide's products). The caller validates with fitChartSchema. */
-export async function saveFitChart(id: string, chart: FitChart | null, actorId: string): Promise<Saved> {
-  if (!isUuid(id)) return missing("Size guide");
-  return txn(async (tx, fail) => {
-    const [before] = await tx.select({ fitChart: t.sizeGuides.fitChart }).from(t.sizeGuides).where(eq(t.sizeGuides.id, id)).limit(1);
-    if (!before) fail(missing("Size guide"));
-    await tx.update(t.sizeGuides).set({ fitChart: chart }).where(eq(t.sizeGuides.id, id));
-    await audit({ actorId, action: "size_guide.fit_chart", entityType: "size_guide", entityId: id, before: before.fitChart, after: chart }, tx);
-    return { ok: true, id };
   });
 }

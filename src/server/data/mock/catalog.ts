@@ -38,7 +38,7 @@ export async function saveProduct(id: string | null, input: ProductInput): Promi
   const productId = existing?.id ?? `p-${randomUUID()}`;
   const product: Product = existing ?? {
     id: productId, slug: input.slug, name: input.name, category: input.category, description: "", fabric: "", care: "", specs: [],
-    priceMillimes: input.priceMillimes, salePriceMillimes: null, status: "draft", publishedAt: new Date().toISOString(), sizeGuide: null, images: [], variants: [],
+    priceMillimes: input.priceMillimes, salePriceMillimes: null, status: "draft", publishedAt: new Date().toISOString(), fitChart: null, images: [], variants: [],
   };
   const wasPublished = product.status === "published";
   const { collectionIds, variants, images, ...fields } = input;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as seed from "@/server/data/mock/seed";
+import { missingFitSizes } from "@/lib/fit/chart";
 import { getHomepageSections, getShippingZoneForGovernorate, listBestSellers, listProducts } from "@/server/data/mock";
 
 describe("mock seed", () => {
@@ -22,6 +23,13 @@ describe("mock seed", () => {
       expect(o.totalMillimes).toBe(o.subtotalMillimes - o.discountMillimes + o.shippingMillimes);
       expect(Number.isInteger(o.totalMillimes) && o.totalMillimes >= 0).toBe(true);
       expect(o.reference).toMatch(/^EVO-[A-Z0-9]{8}$/);
+    }
+  });
+  it("gives every sized product its own complete fit chart (B9)", () => {
+    for (const p of seed.products) {
+      const sizes = [...new Set(p.variants.filter((v) => v.active).map((v) => v.size))];
+      if (p.category === "Accessories") expect(p.fitChart).toBeNull();
+      else expect(missingFitSizes(p.fitChart, sizes)).toEqual([]);
     }
   });
   it("sale prices are below list prices", () => {

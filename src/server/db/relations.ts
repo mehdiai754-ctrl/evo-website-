@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { categories, sizeGuides, products, productVariants, coupons, couponRedemptions, orders, usersInAuth, adminUsers, auditLogs, productImages, shippingZones, governorates, shippingMethods, shippingRates, orderItems, orderEvents, inventoryMovements, lookbooks, lookbookImages, mediaAssets, payments, collections, couponCollections, productCategories, couponProducts, collectionProducts, lookbookProducts } from "./schema";
+import { categories, products, productVariants, coupons, couponRedemptions, orders, usersInAuth, adminUsers, auditLogs, productImages, shippingZones, governorates, shippingMethods, shippingRates, orderItems, orderEvents, inventoryMovements, lookbooks, lookbookImages, mediaAssets, payments, collections, couponCollections, productCategories, couponProducts, collectionProducts, lookbookProducts } from "./schema";
 
 export const categoriesRelations = relations(categories, ({one, many}) => ({
 	category: one(categories, {
@@ -13,21 +13,13 @@ export const categoriesRelations = relations(categories, ({one, many}) => ({
 	productCategories: many(productCategories),
 }));
 
-export const productsRelations = relations(products, ({one, many}) => ({
-	sizeGuide: one(sizeGuides, {
-		fields: [products.sizeGuideId],
-		references: [sizeGuides.id]
-	}),
+export const productsRelations = relations(products, ({many}) => ({
 	productVariants: many(productVariants),
 	productImages: many(productImages),
 	productCategories: many(productCategories),
 	couponProducts: many(couponProducts),
 	collectionProducts: many(collectionProducts),
 	lookbookProducts: many(lookbookProducts),
-}));
-
-export const sizeGuidesRelations = relations(sizeGuides, ({many}) => ({
-	products: many(products),
 }));
 
 export const productVariantsRelations = relations(productVariants, ({one, many}) => ({
