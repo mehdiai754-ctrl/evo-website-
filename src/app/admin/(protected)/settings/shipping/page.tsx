@@ -24,7 +24,7 @@ export default function ShippingSettingsPage() {
 }
 
 async function Zones() {
-  await requireAdmin(); // the layout gate does not stop this segment rendering
+  await requireAdmin("owner"); // the layout gate does not stop this segment rendering
   await connection();
   const [zones, govs] = await Promise.all([listShippingZones(), listGovernorates()]);
   const tnd = (m: number | null) => (m === null ? "" : String(m / 1000));

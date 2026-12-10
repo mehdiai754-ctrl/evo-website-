@@ -33,7 +33,7 @@ test("full sample purchase: product → bag drawer → checkout with promo → c
   await expect(page.getByText("Discount (WELCOME10)")).toBeVisible();
   await page.getByRole("button", { name: /^Place order/ }).click();
 
-  await expect(page).toHaveURL(/\/order-confirmation\/EVO-[A-Z0-9]{8}\?t=/);
+  await expect(page).toHaveURL(/\/order-confirmation\/EVO-[A-Z0-9]{8}$/); // the token travels in a path-scoped cookie, never the URL
   await expect(page.getByRole("heading", { level: 1, name: "Order placed" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Bag, 0 items" })).toBeVisible();
   const reference = (await page.getByText(/Your reference is/).textContent())!.match(/EVO-[A-Z0-9]{8}/)![0];

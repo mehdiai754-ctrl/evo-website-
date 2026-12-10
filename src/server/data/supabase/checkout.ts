@@ -94,6 +94,7 @@ const REF = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export type PlaceOrderResult = { ok: true; reference: string; token: string } | { ok: false; error: string; quote?: Quote };
 class Rollback extends Error {}
 const BAG_CHANGED = "Your bag changed. Please review it and try again.";
+const TOO_MANY_ORDERS = "Too many orders from this phone number. Please wait a few minutes and try again.";
 
 export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult> {
   const token = accessToken(input.checkoutToken);
@@ -108,6 +109,11 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
   const quote = await quoteCart(input);
   if (quote.notices.length || !quote.lines.length) return { ok: false, error: BAG_CHANGED, quote };
   if (quote.promo && !quote.promo.ok) return { ok: false, error: quote.promo.message, quote };
+  // Per phone: 5 placed orders per 10 min. Counts real orders, not attempts, so nobody can fill a stranger's quota by typing their number.
+  // shortcut: two submits at the same instant can both pass the count; fine for an abuse cap, move into the transaction if it matters.
+  const [recent] = await db.select({ n: sql<number>`count(*)::int` }).from(t.orders)
+    .where(and(eq(t.orders.phoneNormalized, input.phone), sql`${t.orders.createdAt} > now() - interval '10 minutes'`));
+  if (recent.n >= 5) return { ok: false, error: TOO_MANY_ORDERS };
 
   const reference = "EVO-" + Array.from({ length: 8 }, () => REF[randomInt(REF.length)]).join("");
   try {

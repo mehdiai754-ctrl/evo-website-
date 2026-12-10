@@ -13,6 +13,7 @@ const nav = (
 const links = (
   <div className="mt-6 flex flex-col gap-2 lg:mt-auto">
     <Link href="/" className="eyebrow text-muted hover:text-ink">View store ↗</Link>
+    <Link href="/admin/account" className="eyebrow text-muted hover:text-ink">Change password</Link>
     <form action={signOut}><button type="submit" className="eyebrow text-muted hover:text-ink">Sign out</button></form>
   </div>
 );

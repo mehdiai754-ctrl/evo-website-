@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: PageProps<"/lookbook/[slug]">
 
 // params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
 export default function LookbookPage(props: PageProps<"/lookbook/[slug]">) {
-  return <Suspense fallback={null}><LookbookPageContent {...props} /></Suspense>;
+  // A real element, not null: with an empty fallback Next scrolls the new page to the footer while it loads.
+  return <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}><LookbookPageContent {...props} /></Suspense>;
 }
 
 async function LookbookPageContent({ params }: PageProps<"/lookbook/[slug]">) {

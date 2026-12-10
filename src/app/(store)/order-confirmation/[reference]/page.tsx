@@ -34,6 +34,7 @@ async function Confirmation({ params, searchParams }: PageProps<"/order-confirma
     <>
       {purchase && <TrackPurchase event={purchase} token={t as string} />}
       <PageTitle eyebrow="Thank you" title="Order placed" intro={`Your reference is ${order.reference}. Keep it to track your order.`} />
+      <p className="display mb-10 px-gutter text-2xl lg:px-10">{thankYou(order)}</p>
       <div className="grid gap-10 px-gutter lg:grid-cols-[1.4fr_1fr] lg:gap-16 lg:px-10">
         <section aria-labelledby="next-title" className="flex flex-col gap-6 text-sm">
           <h2 id="next-title" className="display text-3xl">What happens next</h2>
@@ -53,6 +54,20 @@ async function Confirmation({ params, searchParams }: PageProps<"/order-confirma
       </div>
     </>
   );
+}
+
+const THANKS = [
+  (n: string) => `Thank you, ${n}! We're so happy you chose EVO.`,
+  (n: string) => `${n}, thank you for your order. We can't wait for you to wear it.`,
+  (n: string) => `Thanks a lot, ${n}! Your new pieces are being prepared with care.`,
+  (n: string) => `Thank you for shopping with us, ${n}. You made our day.`,
+];
+
+// Picked from the reference so a reload shows the same phrase.
+function thankYou(o: Order) {
+  const name = o.customerName.trim().split(/\s+/)[0] || "friend";
+  const i = [...o.reference].reduce((s, c) => s + c.charCodeAt(0), 0) % THANKS.length;
+  return THANKS[i](name);
 }
 
 /** Only offer the one-time Purchase when this visitor consented to a provider that is switched on; otherwise the order stays unclaimed. */

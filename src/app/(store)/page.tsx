@@ -3,6 +3,7 @@ import { HomeSection } from "@/components/store/home-sections";
 import { getHomepageSections } from "@/server/data";
 
 export const metadata: Metadata = {
+  title: { absolute: "EVO — Streetwear designed in Tunis" },
   description: "EVO — streetwear designed in Tunis, made in small runs. Delivery across Tunisia, cash on delivery.",
   alternates: { canonical: "/" },
 };

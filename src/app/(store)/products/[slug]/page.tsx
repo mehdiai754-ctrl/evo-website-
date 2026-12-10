@@ -39,7 +39,8 @@ function productJsonLd(p: Product) {
       "@type": "Product",
       name: p.name,
       description: p.description,
-      image: p.images.map((i) => `${SITE_URL}${i.src}`),
+      // Uploaded images are already absolute Supabase URLs; site paths get the origin.
+      image: p.images.map((i) => new URL(i.src, SITE_URL).href),
       sku: p.variants[0]?.sku,
       brand: { "@type": "Brand", name: "EVO" },
       offers: {
@@ -91,7 +92,8 @@ function SizeGuideTable({ chart }: { chart: FitChart }) {
 
 // params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
 export default function ProductPage(props: PageProps<"/products/[slug]">) {
-  return <Suspense fallback={null}><ProductPageContent {...props} /></Suspense>;
+  // A real element, not null: with an empty fallback Next scrolls the new page to the footer while it loads.
+  return <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}><ProductPageContent {...props} /></Suspense>;
 }
 
 async function ProductPageContent({ params }: PageProps<"/products/[slug]">) {

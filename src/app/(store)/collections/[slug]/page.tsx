@@ -18,7 +18,8 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
 
 // params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
 export default function CollectionPage(props: PageProps<"/collections/[slug]">) {
-  return <Suspense fallback={null}><CollectionPageContent {...props} /></Suspense>;
+  // A real element, not null: with an empty fallback Next scrolls the new page to the footer while it loads.
+  return <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}><CollectionPageContent {...props} /></Suspense>;
 }
 
 async function CollectionPageContent({ params, searchParams }: PageProps<"/collections/[slug]">) {

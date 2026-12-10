@@ -21,6 +21,6 @@ export function SettingsPage({ eyebrow, title, back, intro, body }: {
 }
 
 async function Body({ render }: { render: (s: StoreSettings) => ReactNode }) {
-  await requireAdmin();
+  await requireAdmin("owner");
   return render(await getSettings());
 }

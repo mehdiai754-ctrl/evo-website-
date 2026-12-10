@@ -1,5 +1,5 @@
 "use server";
-// Rate limits (PLAN.md §16): orders 5 / 10 min per IP and per phone; promo codes and tracking 10 / min per IP.
+// Rate limits (PLAN.md §16): orders 5 / 10 min per IP and 5 placed orders / 10 min per phone; promo codes and tracking 10 / min per IP.
 import { revalidateTag } from "next/cache";
 import { SITE_URL } from "@/lib/site";
 import { formatTND } from "@/lib/money";
@@ -39,9 +39,8 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
     for (const issue of r.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
     return { ok: false, error: "Please check the highlighted fields.", fieldErrors };
   }
-  const ip = await clientIp();
-  const [byIp, byPhone] = await Promise.all([rateLimit(`order:ip:${ip}`, 5, 600), rateLimit(`order:phone:${r.data.phone}`, 5, 600)]);
-  if (!byIp || !byPhone) return { ok: false, error: SLOW_DOWN };
+  // The per-phone limit counts placed orders inside placeOrder: a phone bucket charged per attempt let anyone lock a stranger out.
+  if (!(await rateLimit(`order:ip:${await clientIp()}`, 5, 600))) return { ok: false, error: SLOW_DOWN };
   const placed = await placeOrder(r.data);
   // Expire now (stock badges, best sellers). Not "max": stale-while-revalidate let reads right after an admin save serve the pre-save store.
   if (placed.ok) {

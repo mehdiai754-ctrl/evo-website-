@@ -110,11 +110,15 @@ function loadProviders(c: Consent) {
 
 export const ORDER_TOKEN_COOKIE = "evo_order_token";
 /** The confirmation link's ?t= opens the order (name, phone, address). Before any provider can read the URL, move it into a cookie scoped to that page, so reload still works. */
+/** Checkout hands the token over this way before navigating, so it never enters the URL or history where provider scripts watch pushState. */
+export function storeOrderToken(path: string, token: string) {
+  document.cookie = `${ORDER_TOKEN_COOKIE}=${encodeURIComponent(token)}; path=${path}; max-age=86400; samesite=strict${location.protocol === "https:" ? "; secure" : ""}`;
+}
 function hideOrderToken() {
   const u = new URL(location.href);
   const t = u.searchParams.get("t");
   if (!t || !u.pathname.startsWith("/order-confirmation/")) return;
-  document.cookie = `${ORDER_TOKEN_COOKIE}=${encodeURIComponent(t)}; path=${u.pathname}; max-age=86400; samesite=strict${u.protocol === "https:" ? "; secure" : ""}`;
+  storeOrderToken(u.pathname, t);
   u.searchParams.delete("t");
   history.replaceState(null, "", u);
 }

@@ -21,7 +21,7 @@ export function Countdown({ endsAt }: { endsAt: string }) {
           <span className="display text-5xl tabular-nums lg:text-7xl">
             {String(Math.floor((i ? left % UNITS[i - 1][1] : left) / ms)).padStart(2, "0")}
           </span>
-          <span className="eyebrow mt-1 text-paper/70">{label}</span>
+          <span className="eyebrow mt-1 text-ink/70">{label}</span>
         </div>
       ))}
     </div>

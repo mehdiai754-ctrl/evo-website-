@@ -80,3 +80,29 @@ test.describe("rate limit", () => {
     await expect(page.getByText("Too many sign-in attempts. Please wait 10 minutes and try again.")).toBeVisible();
   });
 });
+
+// Staff, not owner: a change signs out other sessions, which would end the saved owner session. auth.setup resets the password each run.
+test("an admin changes their own password", async ({ page, isMobile }) => {
+  const next = "evo-staff-new-pass-123";
+  const change = async (current: string, to: string) => {
+    await page.goto("/admin/account");
+    await page.getByLabel("Current password").fill(current);
+    await page.getByLabel("New password", { exact: true }).fill(to);
+    await page.getByLabel("Repeat new password").fill(to);
+    await page.getByRole("button", { name: "Change password" }).click();
+  };
+  await signIn(page, ACCOUNTS.staff);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await change("not-the-password", next);
+  await expect(page.getByText("Current password is wrong.").first()).toBeVisible();
+  await change(ACCOUNTS.staff.password, next);
+  await expect(page.getByText("Password changed.")).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await signIn(page, ACCOUNTS.staff);
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  await signIn(page, { ...ACCOUNTS.staff, password: next });
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await change(next, ACCOUNTS.staff.password);
+  await expect(page.getByText("Password changed.")).toBeVisible();
+});

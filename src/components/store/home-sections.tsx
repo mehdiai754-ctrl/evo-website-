@@ -27,17 +27,17 @@ function SectionHead({ title, href, linkLabel = "View all" }: { title: string; h
 
 function Hero({ eyebrow, title, image, video, countdown, cta }: Of<"hero">) {
   return (
-    <section className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-ink text-paper lg:min-h-[92svh]">
+    <section className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-paper text-ink lg:min-h-[92svh]">
       <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-70" />
       {/* The image stays underneath: it shows while the video loads and for reduced-motion users. */}
       {video && <video src={video} poster={image} autoPlay muted loop playsInline aria-hidden className="absolute inset-0 -z-10 size-full object-cover opacity-70 motion-reduce:hidden" />}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-paper/80 via-paper/10 to-transparent" />
       <div className="page-grid w-full pb-12 lg:pb-16">
         <div className="reveal-load col-span-4 lg:col-span-12">
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="display mt-4 text-[24vw] lg:text-[15rem]">{title}</h1>
           {countdown?.visible && <div className="mt-6"><Countdown endsAt={countdown.endsAt} /></div>}
-          <ButtonLink href={cta.href} variant="outline" className="mt-8 border-paper text-paper hover:bg-paper hover:text-ink">
+          <ButtonLink href={cta.href} variant="outline" className="mt-8 border-ink text-ink hover:bg-ink hover:text-paper">
             {cta.label}
           </ButtonLink>
         </div>
@@ -57,9 +57,9 @@ async function FeaturedCollections({ title, collectionSlugs }: Of<"featured_coll
             <Reveal delay={i * 0.08}>
               <Link href={`/collections/${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden bg-stone">
                 <Image src={c.image} alt="" fill sizes="(min-width: 40rem) 33vw, 100vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent p-5 pt-20 text-paper">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-paper/70 to-transparent p-5 pt-20 text-ink">
                   <h3 className="display text-4xl lg:text-5xl">{c.name}</h3>
-                  <p className="mt-2 text-sm text-paper/80">{c.description}</p>
+                  <p className="mt-2 text-sm text-ink/80">{c.description}</p>
                 </div>
               </Link>
             </Reveal>
@@ -121,13 +121,13 @@ function Editorial({ title, body, image, href }: Of<"editorial">) {
 
 function BrandStory({ title, body }: Of<"brand_story">) {
   return (
-    <section className="grain bg-ink py-section text-paper lg:py-section-lg">
+    <section className="grain bg-stone py-section text-ink lg:py-section-lg">
       <Reveal className="page-grid">
-        <p className="eyebrow col-span-4 text-paper/50 lg:col-span-3">Our story</p>
+        <p className="eyebrow col-span-4 text-ink/50 lg:col-span-3">Our story</p>
         <div className="col-span-4 mt-6 lg:col-span-8 lg:mt-0">
           <h2 className="display text-6xl lg:text-8xl">{title}</h2>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-paper/75">{body}</p>
-          <ButtonLink href="/about" variant="outline" className="mt-10 border-paper text-paper hover:bg-paper hover:text-ink">
+          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-ink/75">{body}</p>
+          <ButtonLink href="/about" variant="outline" className="mt-10 border-ink text-ink hover:bg-ink hover:text-paper">
             About EVO
           </ButtonLink>
         </div>

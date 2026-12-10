@@ -108,7 +108,7 @@ export async function listMedia(): Promise<MediaItem[]> {
     if ("image" in s.content) add(s.content.image, `Homepage: ${s.type}`);
     if (s.type === "hero" && s.content.video) add(s.content.video, "Homepage: hero video");
   }
-  for (const src of ["/brand/evo-logo-cropped.jpeg", "/brand/evo-logo-original.jpeg"]) add(src, "Brand");
+  for (const src of ["/brand/evo-logo-white-cropped.jpeg", "/brand/evo-logo-cropped.jpeg", "/brand/evo-logo-original.jpeg"]) add(src, "Brand");
   const assetBySrc = new Map(assets.map((a) => [mediaUrl(`${a.bucket}/${a.path}`), { id: a.id, bucket: a.bucket, sizeBytes: a.sizeBytes, mime: a.mime }]));
   return [...uses.entries()].map(([src, where]) => ({ src, uses: where.length, where: [...new Set(where)], asset: assetBySrc.get(src) ?? null }));
 }

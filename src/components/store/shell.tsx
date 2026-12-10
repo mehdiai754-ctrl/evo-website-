@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { listCollections } from "@/server/data";
-// Whitespace-only crop of the untouched evo-logo-original.jpeg (PLAN.md §2).
-import cropped from "../../../public/brand/evo-logo-cropped.jpeg";
+// Black-margin crop of the client's white logo ("evo white logo.jpeg", 2026-12-10).
+import cropped from "../../../public/brand/evo-logo-white-cropped.jpeg";
 import { Sheet } from "@/components/ui/sheet";
 import { CartDrawer } from "./cart-view";
 import { CookieSettingsButton } from "./consent-banner";
 
 export function Logo({ className = "" }: { className?: string }) {
-  // JPEG on white: only ever place on paper backgrounds until an SVG/transparent PNG is supplied.
+  // JPEG on #000: only ever place on paper backgrounds until an SVG/transparent PNG is supplied.
   return (
     <Link href="/" aria-label="EVO — home" className={`block ${className}`}>
       <Image src={cropped} alt="EVO" priority className="h-auto w-full" sizes="120px" />
@@ -18,7 +18,7 @@ export function Logo({ className = "" }: { className?: string }) {
 
 export function AnnouncementBar() {
   return (
-    <div className="grain bg-ink text-paper">
+    <div className="grain bg-stone text-ink">
       <p className="eyebrow px-gutter py-2.5 text-center text-[0.625rem]">
         Free delivery across Tunisia over 250 TND <span className="mx-2 text-muted">/</span> Cash on delivery
       </p>
@@ -97,15 +97,15 @@ const footerCols = [
 
 export function Footer() {
   return (
-    <footer className="grain mt-auto bg-ink text-paper">
+    <footer className="grain mt-auto bg-stone text-ink">
       <div className="page-grid mx-auto max-w-[90rem] gap-y-12 py-section lg:py-24">
         <div className="col-span-4 lg:col-span-5">
           <p className="font-serif text-4xl leading-tight italic lg:text-5xl">Built in Tunis. Worn everywhere.</p>
-          <p className="mt-6 max-w-sm text-sm text-paper/60">Streetwear in small runs. Delivery to all 24 governorates, cash on delivery.</p>
+          <p className="mt-6 max-w-sm text-sm text-ink/60">Streetwear in small runs. Delivery to all 24 governorates, cash on delivery.</p>
         </div>
         {footerCols.map((col) => (
           <nav key={col.title} aria-label={col.title} className="col-span-2 lg:col-span-2">
-            <h2 className="eyebrow text-paper/50">{col.title}</h2>
+            <h2 className="eyebrow text-ink/50">{col.title}</h2>
             <ul className="mt-4 flex flex-col gap-2.5 text-sm">
               {col.links.map(([href, label]) => (
                 <li key={href}>
@@ -118,12 +118,12 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <div className="overflow-hidden border-t border-paper/15">
-        <p aria-hidden className="display translate-y-[18%] text-center text-[34vw] leading-none text-paper/[0.07] select-none">
+      <div className="overflow-hidden border-t border-ink/15">
+        <p aria-hidden className="display translate-y-[18%] text-center text-[34vw] leading-none text-ink/[0.07] select-none">
           EVO
         </p>
       </div>
-      <div className="flex flex-col gap-2 border-t border-paper/15 px-gutter py-5 text-xs text-paper/50 sm:flex-row sm:justify-between lg:px-10">
+      <div className="flex flex-col gap-2 border-t border-ink/15 px-gutter py-5 text-xs text-ink/50 sm:flex-row sm:justify-between lg:px-10">
         <p>© EVO. Prices in TND, VAT included.</p>
         <p>Instagram · TikTok · <CookieSettingsButton /></p>
       </div>

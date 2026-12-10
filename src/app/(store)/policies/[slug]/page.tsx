@@ -59,7 +59,8 @@ export async function generateMetadata({ params }: PageProps<"/policies/[slug]">
 
 // params are awaited inside Suspense so the [slug] App Shell prerenders without a URL; Next re-renders it at runtime whenever the store tag is refreshed.
 export default function PolicyPage(props: PageProps<"/policies/[slug]">) {
-  return <Suspense fallback={null}><PolicyPageContent {...props} /></Suspense>;
+  // A real element, not null: with an empty fallback Next scrolls the new page to the footer while it loads.
+  return <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}><PolicyPageContent {...props} /></Suspense>;
 }
 
 async function PolicyPageContent({ params }: PageProps<"/policies/[slug]">) {

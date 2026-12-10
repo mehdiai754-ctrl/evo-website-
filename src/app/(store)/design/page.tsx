@@ -9,12 +9,12 @@ import { Sheet } from "@/components/ui/sheet";
 export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false } };
 
 const palette = [
-  ["Ink", "#0A0A0A", "bg-ink", "text-paper"],
-  ["Paper", "#FFFFFF", "bg-paper border border-line", ""],
-  ["Stone", "#F2F2F0", "bg-stone", ""],
-  ["Muted", "#8A8A8A", "bg-muted", "text-paper"],
-  ["Line", "#E4E4E1", "bg-line", ""],
-  ["Accent — sale & error only", "#D4241C", "bg-accent", "text-paper"],
+  ["Ink", "#F5F5F3", "bg-ink", "text-paper"],
+  ["Paper", "#000000", "bg-paper border border-line", ""],
+  ["Stone", "#141414", "bg-stone", ""],
+  ["Muted", "#8F8F8F", "bg-muted", "text-paper"],
+  ["Line", "#2A2A2A", "bg-line", ""],
+  ["Accent — sale & error only", "#F0443A", "bg-accent", "text-paper"],
 ] as const;
 
 function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {

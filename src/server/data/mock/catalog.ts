@@ -186,7 +186,7 @@ export async function listMedia() {
   for (const c of db.collections) add(c.image, `Collection: ${c.name}`);
   for (const l of db.lookbooks) { add(l.cover, `Lookbook cover: ${l.title}`); for (const i of l.images) add(i.src, `Lookbook: ${l.title}`); }
   for (const s of db.homepageSections) if ("image" in s.content) add(s.content.image, `Homepage: ${s.type}`);
-  for (const src of ["/brand/evo-logo-cropped.jpeg", "/brand/evo-logo-original.jpeg"]) add(src, "Brand");
+  for (const src of ["/brand/evo-logo-white-cropped.jpeg", "/brand/evo-logo-cropped.jpeg", "/brand/evo-logo-original.jpeg"]) add(src, "Brand");
   return [...uses.entries()].map(([src, where]) => ({ src, uses: where.length, where: [...new Set(where)] }));
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { track } from "@/lib/analytics";
+import { storeOrderToken, track } from "@/lib/analytics";
 import { placeOrderAction } from "@/app/(store)/checkout/actions";
 import { cart } from "@/lib/cart";
 import { formatTND } from "@/lib/money";
@@ -12,8 +12,6 @@ import type { Governorate } from "@/server/data/types";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyBag, LineList, Notices, PromoField, Summary, promoStore, syncCart, useQuote } from "./cart-view";
-
-const radio = "flex min-h-14 cursor-pointer items-center gap-3 border border-line px-4 has-[:checked]:border-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
 
 export function CheckoutForm({ governorates }: { governorates: Governorate[] }) {
   const router = useRouter();
@@ -47,7 +45,9 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
       lines: cart.read().map(({ variantId, quantity }) => ({ variantId, quantity })),
     });
     if (res.ok) {
-      router.push(`/order-confirmation/${res.reference}?t=${res.token}`);
+      const path = `/order-confirmation/${res.reference}`;
+      storeOrderToken(path, res.token); // never in the URL: provider scripts loaded on /checkout watch pushState
+      router.push(path);
       cart.write([]);
       promoStore.write([]);
       return;
@@ -93,32 +93,13 @@ export function CheckoutForm({ governorates }: { governorates: Governorate[] }) 
           <Textarea name="deliveryNotes" label="Delivery notes (optional)" maxLength={500} error={errors.deliveryNotes} />
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="display mb-5 text-3xl">Shipping method</legend>
-          <label className={radio}>
-            <input type="radio" name="shippingMethod" value="home" defaultChecked className="accent-ink" />
-            <span className="flex-1 text-sm">Home delivery{quote?.etaText && <span className="text-muted"> · {quote.etaText}</span>}</span>
-            <span className="text-sm tabular-nums">
-              {quote?.shippingMillimes == null ? "—" : quote.shippingMillimes === 0 ? "Free" : formatTND(quote.shippingMillimes)}
-            </span>
-          </label>
-        </fieldset>
-
-        <fieldset className="flex flex-col gap-3">
-          <legend className="display mb-5 text-3xl">Payment</legend>
-          <label className={radio}>
-            <input type="radio" name="paymentMethod" value="cod" defaultChecked className="accent-ink" />
-            <span className="text-sm">Cash on delivery</span>
-          </label>
-          {errors.paymentMethod && <p className="text-sm text-accent">{errors.paymentMethod}</p>}
-        </fieldset>
-
         <p className="text-sm text-muted">
           By placing your order you accept the <Link href="/policies/terms" className="underline underline-offset-4">terms of sale</Link> and the <Link href="/policies/returns" className="underline underline-offset-4">returns policy</Link>.
         </p>
 
         {formError && <p role="alert" tabIndex={-1} className="border border-accent px-4 py-3 text-sm text-accent">{formError}</p>}
-        <Button type="submit" disabled={pending || !quote}>
+        <Button type="submit" disabled={pending || !quote} className="min-h-16 w-full text-base! tracking-[0.12em] shadow-lg">
+
           {pending ? "Placing order…" : `Place order${quote ? ` · ${formatTND(quote.totalMillimes)}` : ""}`}
         </Button>
       </form>

@@ -9,7 +9,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 export type FieldSpec = {
   name: string;
   label: string;
-  type?: "text" | "number" | "email" | "url" | "datetime-local" | "textarea" | "select" | "checkbox" | "checkboxes" | "hidden" | "media";
+  type?: "text" | "number" | "email" | "password" | "url" | "datetime-local" | "textarea" | "select" | "checkbox" | "checkboxes" | "hidden" | "media";
   /** media: file types offered; uploads go to the Campaigns folder. */
   accept?: string;
   value?: string | number | boolean | string[] | null;
@@ -18,6 +18,7 @@ export type FieldSpec = {
   step?: string;
   required?: boolean;
   maxLength?: number;
+  autoComplete?: string;
   /** Span both grid columns. */
   wide?: boolean;
 };
@@ -82,7 +83,7 @@ export function ActionForm({ action, fields, submit = "Save", compact = false }:
               return (
                 <div key={f.name} className={span}>
                   <Input label={f.label} name={f.name} type={f.type ?? "text"} step={f.step} inputMode={f.type === "number" ? "decimal" : undefined}
-                    defaultValue={one(f)} hint={f.hint} error={e[f.name]} required={f.required} maxLength={f.maxLength} />
+                    defaultValue={one(f)} hint={f.hint} error={e[f.name]} required={f.required} maxLength={f.maxLength} autoComplete={f.autoComplete} />
                 </div>
               );
           }
