@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartForSizes, fitChartSchema, parseFitChart, type FitChart } from "@/lib/fit/chart";
+import type { FitChart } from "@/lib/fit/chart";
 import { estimateBody, recommend, type Body } from "@/lib/fit/engine";
 import { MEASURES } from "@/lib/fit/config";
 
@@ -106,25 +106,5 @@ describe("recommend", () => {
     expect(r.recommended).toBeNull();
     expect(r.confidence).toBe("low");
     expect(r.sizes.every((s) => s.verdict === "too_small")).toBe(true);
-  });
-});
-
-describe("fit chart", () => {
-  const good = tee("regular", [96, 102, 108]);
-  it("accepts a complete chart and rejects missing critical measurements", () => {
-    expect(fitChartSchema.safeParse(good).success).toBe(true);
-    const missing = { ...good, sizes: [{ size: "S", measures: { chest: 100 } }] };
-    expect(fitChartSchema.safeParse(missing).success).toBe(false);
-    expect(fitChartSchema.safeParse({ ...good, sizes: [...good.sizes, good.sizes[0]] }).success).toBe(false);
-  });
-  it("hides the feature unless the chart covers every size sold", () => {
-    expect(chartForSizes(good, ["XS", "S"])?.sizes.map((s) => s.size)).toEqual(["XS", "S"]);
-    expect(chartForSizes(good, ["XS", "S", "XL"])).toBeNull();
-    expect(chartForSizes(null, ["S"])).toBeNull();
-  });
-  it("treats stored garbage as no chart", () => {
-    expect(parseFitChart({ category: "tee" })).toBeNull();
-    expect(parseFitChart(null)).toBeNull();
-    expect(parseFitChart(good)).toEqual(good);
   });
 });

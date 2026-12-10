@@ -1,4 +1,5 @@
-// Fit chart: garment measurements per size, stored as size_guides.fit_chart (B9). Validated on read and on admin save.
+// Fit chart: garment measurements per size, stored per product as products.fit_chart (B9).
+// Stored as a lenient draft (what the admin typed); the storefront derives the strict FitChart only when it is complete.
 import { z } from "zod";
 import { CATEGORIES, FITS, MEASURES, MEASURE_WEIGHTS, STRETCHES, type Measure } from "./config";
 
@@ -25,12 +26,34 @@ export type FitChart = z.infer<typeof fitChartSchema>;
 
 export const requiredMeasures = (category: FitChart["category"]) => Object.keys(MEASURE_WEIGHTS[category]) as Measure[];
 
-/** The chart if it covers every size the product sells, else null: an incomplete chart hides the feature. */
-export function chartForSizes(chart: FitChart | null, sizes: string[]): FitChart | null {
-  if (!chart || !sizes.length) return null;
-  const covered = new Set(chart.sizes.map((s) => s.size));
-  return sizes.every((s) => covered.has(s)) ? { ...chart, sizes: chart.sizes.filter((s) => sizes.includes(s.size)) } : null;
+const measure = z.number().positive().max(300);
+
+/** What the admin saved: any subset of measurements. category "none" = the product has no Find my size. */
+export const fitDraftSchema = z.object({
+  category: z.enum([...CATEGORIES, "none"]),
+  fit: z.enum(FITS),
+  stretch: z.enum(STRETCHES),
+  sizes: z.array(z.object({ size: z.string().trim().min(1).max(12), measures: z.partialRecord(z.enum(MEASURES), measure) })).max(40),
+});
+export type FitDraft = z.infer<typeof fitDraftSchema>;
+
+/** Sizes (in `sizes` order) still missing a measurement; null when Find my size does not apply (type none, no sizes). */
+export function missingFitSizes(draft: FitDraft | null, sizes: string[]): string[] | null {
+  if (!sizes.length || draft?.category === "none") return null;
+  if (!draft) return [...sizes];
+  const need = requiredMeasures(draft.category as FitChart["category"]);
+  return sizes.filter((size) => {
+    const row = draft.sizes.find((s) => s.size === size);
+    return !row || need.some((m) => row.measures[m] == null);
+  });
+}
+
+/** The strict chart for the sizes the product sells, or null while incomplete: an incomplete chart hides the feature. */
+export function chartForProduct(draft: FitDraft | null, sizes: string[]): FitChart | null {
+  if (!draft || missingFitSizes(draft, sizes)?.length !== 0) return null;
+  const rows = sizes.map((size) => draft.sizes.find((s) => s.size === size)!);
+  return fitChartSchema.safeParse({ ...draft, sizes: rows }).data ?? null;
 }
 
 /** Reads stored JSON; anything invalid counts as "no chart". */
-export const parseFitChart = (raw: unknown): FitChart | null => (raw == null ? null : fitChartSchema.safeParse(raw).data ?? null);
+export const parseFitDraft = (raw: unknown): FitDraft | null => (raw == null ? null : fitDraftSchema.safeParse(raw).data ?? null);
