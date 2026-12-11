@@ -28,8 +28,8 @@ function SectionHead({ title, href, linkLabel = "View all" }: { title: string; h
 function Hero({ eyebrow, title, image, video, countdown, cta }: Of<"hero">) {
   return (
     <section className="relative isolate flex min-h-[85svh] items-end overflow-hidden bg-paper text-ink lg:min-h-[92svh]">
-      <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-70" />
-      {/* The image stays underneath: it shows while the video loads and for reduced-motion users. */}
+      {/* With a video the image shows only for reduced-motion users; the video's poster covers loading. */}
+      <Image src={image} alt="" fill priority sizes="100vw" className={`-z-10 object-cover opacity-70 ${video ? "motion-safe:hidden" : ""}`} />
       {video && <video src={video} poster={image} autoPlay muted loop playsInline aria-hidden className="absolute inset-0 -z-10 size-full object-cover opacity-70 motion-reduce:hidden" />}
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-paper/80 via-paper/10 to-transparent" />
       <div className="page-grid w-full pb-12 lg:pb-16">
