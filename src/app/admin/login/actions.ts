@@ -16,7 +16,8 @@ export async function signIn(_: LoginState, fd: FormData): Promise<LoginState> {
   if (!parsed.success) return { error: "Enter your email and password." };
   // Supabase only sees this server's IP, so its own per-IP sign-in limit cannot tell attackers apart.
   // No per-email limit: anyone knowing an admin's email could fill it and lock that admin out.
-  if (!(await rateLimit(`login:ip:${await clientIp()}`, 10, 600)))
+  const ip = await clientIp();
+  if (!ip || !(await rateLimit(`login:ip:${ip}`, 10, 600)))
     return { error: "Too many sign-in attempts. Please wait 10 minutes and try again." };
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);

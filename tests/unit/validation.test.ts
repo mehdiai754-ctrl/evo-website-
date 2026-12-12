@@ -23,6 +23,11 @@ describe("checkoutSchema", () => {
     const paths = r.error!.issues.map((i) => i.path[0]);
     expect(paths).toEqual(expect.arrayContaining(["phone", "lines"]));
   });
+  it("rejects control characters Postgres cannot store, but keeps newlines in notes", () => {
+    expect(checkoutSchema.safeParse({ ...valid, deliveryNotes: "x\u0000" }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...valid, customerName: "Lina\u0007 Ben Ali" }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...valid, deliveryNotes: "Ring twice\nThird floor" }).success).toBe(true);
+  });
   it("caps delivery notes at 500 chars", () => {
     expect(checkoutSchema.safeParse({ ...valid, deliveryNotes: "x".repeat(501) }).success).toBe(false);
   });

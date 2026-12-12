@@ -9,7 +9,7 @@ export default defineConfig({
   // Saves and filter navigations wait on the local Supabase stack (Docker).
   expect: { timeout: 20_000 },
   // e2e writes to the local Supabase database: remove what earlier runs left, and what this run leaves.
-  globalSetup: "./e2e/cleanup.ts",
+  globalSetup: "./e2e/setup.ts",
   globalTeardown: "./e2e/cleanup.ts",
   webServer: { command: "npm run dev", url: "http://localhost:3000", reuseExistingServer: true },
   projects: [

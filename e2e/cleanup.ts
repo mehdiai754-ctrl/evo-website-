@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { ACCOUNTS } from "./accounts";
+import { removeDemoCatalog } from "./demo-catalog";
 
 /** e2e writes test data and creates logins whose passwords are committed (accounts.ts): never against a hosted project. */
 export function assertLocalStack() {
@@ -43,6 +44,7 @@ export default async function cleanup() {
       where public.store_settings.value->>'pixelId' = '1234567890123456' or public.store_settings.value->>'measurementId' = 'G-E2ETEST1'`; // every e2e request comes from one IP; back-to-back runs would hit the checkout limits
     await tx`delete from public.coupons where code ~ '^E2E' and not exists (select 1 from public.coupon_redemptions r where r.coupon_id = coupons.id)`;
     await tx`delete from public.products where name ~ '^(Demo Hoodie|Ledger Tee) [0-9]+'`;
+    await removeDemoCatalog(tx); // setup.ts loads a fresh copy before each run
     await tx`delete from public.collections where name ~ '^Capsule [0-9]+$'`;
     await tx`delete from public.lookbooks where title ~ '^Spring [0-9]+$'`;
     // The homepage editor test hides Brand story and retitles the hero; a failed run would leave them so (seed: all visible, "Nightshift").
@@ -56,6 +58,9 @@ export default async function cleanup() {
   const storage = createClient(url, key, { auth: { persistSession: false } }).storage;
   for (const bucket of new Set(uploads.map((u) => u.bucket))) await storage.from(bucket).remove(uploads.filter((u) => u.bucket === bucket).map((u) => u.path));
 
-  // A running server still has the removed rows cached.
-  await fetch("http://localhost:3000/api/revalidate", { method: "POST", headers: { "x-revalidate-secret": REVALIDATE_SECRET ?? "" } }).catch(() => {});
+  await revalidate(REVALIDATE_SECRET);
 }
+
+/** A running server still has the removed rows cached. */
+export const revalidate = (secret = process.env.REVALIDATE_SECRET) =>
+  fetch("http://localhost:3000/api/revalidate", { method: "POST", headers: { "x-revalidate-secret": secret ?? "" } }).catch(() => {});

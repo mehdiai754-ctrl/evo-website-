@@ -46,7 +46,8 @@ test("product page: canonical, Open Graph and JSON-LD", async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/products\/oval-logo-tee$/);
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "EVO");
   await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", /^https?:\/\//);
-  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "[]");
+  // The layout adds an Organization block site-wide; the product's own block is in main.
+  const ld = JSON.parse((await page.locator('#main script[type="application/ld+json"]').textContent()) ?? "[]");
   expect(ld[0]).toMatchObject({ "@type": "Product", name: "Oval Logo Tee", offers: { priceCurrency: "TND" } });
   expect(ld[0].offers.price).toMatch(/^\d+\.\d{3}$/);
   expect(ld[1]["@type"]).toBe("BreadcrumbList");

@@ -23,7 +23,8 @@ export async function quoteAction(raw: unknown): Promise<Quote | null> {
   if (!r.success) return null;
   const input = r.data;
   // Only quotes carrying a code count, so changing quantities or governorate is never limited.
-  if (input.promoCode && !(await rateLimit(`promo:${await clientIp()}`, 10, 60))) {
+  const ip = input.promoCode ? await clientIp() : null;
+  if (input.promoCode && (!ip || !(await rateLimit(`promo:${ip}`, 10, 60)))) {
     const q = await quoteCart({ ...input, promoCode: undefined });
     return { ...q, promo: { code: input.promoCode, ok: false, message: SLOW_DOWN } };
   }
@@ -40,7 +41,8 @@ export async function placeOrderAction(raw: unknown): Promise<CheckoutResult> {
     return { ok: false, error: "Please check the highlighted fields.", fieldErrors };
   }
   // The per-phone limit counts placed orders inside placeOrder: a phone bucket charged per attempt let anyone lock a stranger out.
-  if (!(await rateLimit(`order:ip:${await clientIp()}`, 5, 600))) return { ok: false, error: SLOW_DOWN };
+  const ip = await clientIp();
+  if (!ip || !(await rateLimit(`order:ip:${ip}`, 5, 600))) return { ok: false, error: SLOW_DOWN };
   const placed = await placeOrder(r.data);
   // Expire now (stock badges, best sellers). Not "max": stale-while-revalidate let reads right after an admin save serve the pre-save store.
   if (placed.ok) {
@@ -82,7 +84,8 @@ async function orderText(reference: string, token: string) {
 }
 
 export async function trackOrderAction(raw: unknown): Promise<{ order: TrackedOrder } | { error: string }> {
-  if (!(await rateLimit(`track:${await clientIp()}`, 10, 60))) return { error: SLOW_DOWN };
+  const ip = await clientIp();
+  if (!ip || !(await rateLimit(`track:${ip}`, 10, 60))) return { error: SLOW_DOWN };
   const r = trackOrderSchema.safeParse(raw);
   // One generic message whether the format, the reference or the phone is wrong (no order enumeration).
   const order = r.success ? await trackOrder(r.data.reference, r.data.phone) : null;

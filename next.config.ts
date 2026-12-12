@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const isDev = process.env.NODE_ENV === "development";
+const urlParts = (url: string) => {
+  const u = new URL(url);
+  return { protocol: u.protocol.slice(0, -1) as "http" | "https", hostname: u.hostname, port: u.port };
+};
 
 // No nonces: Cache Components prerenders shells, which cannot carry a per-request nonce, so inline scripts need 'unsafe-inline'.
 // Third parties: GA4 (googletagmanager / google-analytics) and Meta Pixel (connect.facebook.net / facebook.com), loaded only after consent.
@@ -43,8 +47,11 @@ const nextConfig: NextConfig = {
   images: {
     // AVIF first (smaller than WebP at the same quality); browsers without it get WebP.
     formats: ["image/avif", "image/webp"],
+    // Uploads are capped at 10 MB (media.ts MAX_BYTES); the optimizer's 50 MB default would buffer more than any real image.
+    maximumResponseBody: 11_000_000,
     ...(supabase && {
-      remotePatterns: [new URL(`${supabase.replace(/\/$/, "")}/storage/v1/object/public/**`)],
+      // Image files only: a hero video (mp4/webm, same bucket) is not an image, and the optimizer would download it in full, then fail uncached, on every request.
+      remotePatterns: [{ ...urlParts(supabase), pathname: "/storage/v1/object/public/**/*.{jpg,png,webp,avif}" }],
       // The local Supabase stack serves images from 127.0.0.1, which next/image blocks unless allowed.
       dangerouslyAllowLocalIP: /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(supabase),
     }),

@@ -42,7 +42,7 @@ Check after deploy: `curl -sI https://<domain>/ | grep -i -e content-security -e
 | Order tracking | 10 per min per IP |
 | Admin sign-in | 10 per 10 min per IP, and per email |
 
-The client IP is Netlify's `x-nf-client-connection-ip`. On another host, make sure the IP header used in `src/server/client-ip.ts` is set by the platform, not the client.
+The client IP is Netlify's `x-nf-client-connection-ip`. On another host, make sure the IP header used in `src/server/client-ip.ts` is set by the platform, not the client. In production, a request without a valid IP in that header is refused by every rate-limited action (sign-in, checkout, promo codes, tracking), so a missing header shows up as the usual "slow down" or "too many attempts" message plus a `clientIp:` line in the function log.
 
 ## After the deploy (launch check)
 

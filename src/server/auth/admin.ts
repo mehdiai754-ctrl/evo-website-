@@ -13,13 +13,14 @@ export const minRoleFor = (path: string): AdminRole =>
   OWNER_PATHS.some((p) => path === p || path.startsWith(`${p}/`)) ? "owner" : "staff";
 
 /**
- * The signed-in, active admin, or null. getClaims() verifies the JWT (never trust getSession() alone);
- * the role comes from admin_users, never from user metadata. RLS hides the row from non-admins and inactive admins.
+ * The signed-in, active admin, or null. getUser() asks the Auth server, so a session ended by sign-out (on any device) is refused at once;
+ * getClaims() checks ES256 tokens locally and kept accepting them until expiry (up to 1 h). Never trust getSession() alone.
+ * The role comes from admin_users, never from user metadata. RLS hides the row from non-admins and inactive admins.
  */
 export async function getAdmin(supabase: SupabaseClient): Promise<Admin | null> {
-  const { data, error } = await supabase.auth.getClaims();
-  if (error) console.error("getAdmin: session check failed:", error.message);
-  const id = data?.claims.sub;
+  const { data, error } = await supabase.auth.getUser();
+  if (error && error.name !== "AuthSessionMissingError") console.error("getAdmin: session check failed:", error.message);
+  const id = data?.user?.id;
   if (!id) return null;
   const { data: row, error: dbError } = await supabase.from("admin_users").select("role, display_name, active").eq("user_id", id).maybeSingle();
   if (dbError) console.error("getAdmin: admin_users lookup failed:", dbError.message);

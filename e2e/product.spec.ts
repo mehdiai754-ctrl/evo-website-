@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Seed is deterministic: coach-jacket has Black/M at 0 stock; crossbody-bag's only variant is at 0.
+// Test catalogue (e2e/demo-catalog.ts) is deterministic: coach-jacket has Black/M at 0 stock; crossbody-bag's only variant is at 0.
 test("out-of-stock variants cannot be added to the bag", async ({ page }) => {
   await page.goto("/products/coach-jacket");
   await expect(page.getByRole("heading", { level: 1, name: "Coach Jacket" })).toBeVisible();
